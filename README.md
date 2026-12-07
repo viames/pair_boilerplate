@@ -26,7 +26,7 @@ installation gate.
 - PHP 8.4.1 or later within PHP 8; PHP 8.4 and 8.5 are tested.
 - MySQL 8.0 or later; fresh installation is tested on 8.0, 8.4 and 26.10.
 - Apache with `mod_rewrite` enabled.
-- Composer.
+- Composer 2.2 or newer for CLI support with custom vendor or bin directories.
 - PHP extensions:
   - `curl`
   - `fileinfo`
@@ -68,7 +68,7 @@ Make sure the project directory allows `.htaccess` rules. A typical configuratio
 
 ```apache
 <Directory /var/www/html>
-    Options Indexes FollowSymLinks
+    Options FollowSymLinks
     AllowOverride All
 </Directory>
 ```
@@ -86,7 +86,10 @@ a schema containing tables, including before changing its default collation.
 
 ## Configuration
 
-Runtime configuration is stored in `.env`. Fresh installations generate it automatically from the installer. For existing installations, use `.env.example` as the reference structure.
+Runtime configuration is stored in `.env`. The installer generates it for new
+projects. Use [the starter template](.env.example) for settings specific to this
+project and [the Pair environment reference](https://github.com/viames/pair/wiki/Configuration-file)
+for framework settings.
 
 Important Pair options include:
 
@@ -104,14 +107,22 @@ The generated `.env` also contains cryptographic keys. Keep those values private
 
 ## Updates and Migrations
 
-Install or update dependencies from the project root:
+Install the project's locked dependencies:
 
 ```shell
 composer install
-composer update
 ```
 
-Composer runs `php migrate-cli.php` after install and update. Without `.env`, it exits successfully without connecting to a database. After configuration, it applies the normal migration flow. The migration runner applies Pair vendor migrations first and application migrations immediately after.
+When preparing a Pair dependency update in a development checkout, run
+`composer update viames/pair` and review the resulting lockfile diff.
+
+Composer runs `php migrate-cli.php` after install and update. Without `.env`,
+the hook exits successfully before connecting to the database. When configured,
+it applies Pair vendor migrations first and application migrations next.
+Prepare dependencies in an isolated release directory. Use
+`composer install --no-scripts` when you need to stage those dependencies
+independently of the database, then run `php migrate-cli.php` as a planned
+migration step against the intended schema.
 
 Application migrations live in `/migrations` and should use the `YYYYMMDD_description.sql` naming convention. Treat migration files as append-only after they have been applied to an environment.
 
@@ -121,12 +132,9 @@ When checking legacy code against the Pair 4 migration helper, run:
 composer run upgrade-to-v4 -- --dry-run
 ```
 
-The expected dry-run result for the current codebase is:
-
-```text
-Changed files: none
-Warnings: none
-```
+Review the changed-file and warning summaries before using write mode. Follow
+the [Pair v4 upgrade guide](https://github.com/viames/pair/blob/main/UPGRADE_V4.md)
+for applications based on an older starter.
 
 A new project resolves compatible stable dependencies and receives its own
 `composer.lock`. Commit that lock with the application. The starter template's
@@ -181,10 +189,11 @@ See [RELEASING.md](RELEASING.md) for the complete gate and remaining browser che
 Schedule `cronjob.php` every minute on Linux:
 
 ```cron
-* * * * * /var/www/html/cronjob.php
+* * * * * cd /var/www/html/my_project_name && /usr/bin/php cronjob.php
 ```
 
-Adjust the path to match the project location.
+Adjust the project directory and PHP CLI path, and install the entry in the
+crontab of the account that runs the application.
 
 ## Self-Test
 

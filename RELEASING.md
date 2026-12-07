@@ -50,12 +50,15 @@ That is candidate evidence, not proof of the public Packagist installation path.
 
 ## Publication order
 
-1. Release Pair 4.1.12 first, following its `RELEASING.md`. Verify stable Composer
-   resolution and the generated `vendor/bin/pair` from that published release.
+1. If this starter changes its minimum Pair requirement, publish the required
+   framework version first. Verify stable Composer resolution and the generated
+   `vendor/bin/pair` from that published release. Follow the
+   [Pair release procedure](https://github.com/viames/pair/blob/main/RELEASING.md).
 2. Verify the starter diff and test matrix. Keep `.env`, vendor trees, temporary
    data and any locally generated template lock out of the release commit.
-3. Commit the prepared starter, create a new immutable annotated `4.0.0` tag,
-   push the commit/tag and publish its GitHub Release. Never move the old 3.x tag.
+3. Tag the prepared starter commit with the next unused stable version, push
+   the commit and annotated tag, and publish its GitHub Release. Keep published
+   tags immutable.
 4. Verify the new version appears in Packagist, then run from a clean directory:
 
    ```sh
@@ -67,8 +70,8 @@ That is candidate evidence, not proof of the public Packagist installation path.
 
 5. Complete the browser installer against a disposable database. Verify login,
    generated password handling, a protected page and the Self test module.
-6. Update the framework README and wiki quick starts to the verified stable
-   command, removing the temporary `dev-main`/second-require workaround.
+6. Update the starter release status and the framework README and wiki quick
+   starts with the verified stable release.
 
 Publishing these packages does not authorize a consuming application's commit,
 deployment or dependency update. Rollback of an existing application follows
