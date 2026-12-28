@@ -16,9 +16,9 @@ Bundled modules use `Pair\Web\Controller`, `PageResponse` and typed `*PageState`
 
 ## Release status
 
-The **main** branch uses the [full Pair 5 preview](https://github.com/viames/pair/releases/tag/5.0.0-alpha.2).
-Forms, templates, the inspector and Crafter require the full `viames/pair` package.
-Composer accepts preview versions only for Pair, starting at **5.0.0-alpha.2**.
+[Pair Boilerplate 5.0.0-alpha.2](https://github.com/viames/pair_boilerplate/releases/tag/5.0.0-alpha.2)
+is a prerelease for the [full Pair 5 framework](https://github.com/viames/pair/releases/tag/5.0.0-alpha.2).
+Composer installs `viames/pair` for forms, templates, the inspector and Crafter.
 The published **4.0.0** starter remains available for applications on stable Pair 4.
 See [RELEASING.md](RELEASING.md) for tests, publication order and the public
 installation gate.
@@ -40,15 +40,19 @@ installation gate.
 
 ## Installation
 
-Create a new Pair 5 project in your local Apache document root.
+From your local Apache document root, install
+[Pair Boilerplate 5.0.0-alpha.2 from Packagist](https://packagist.org/packages/viames/pair_boilerplate#5.0.0-alpha.2).
 
 ```shell
-composer create-project viames/pair_boilerplate my_project_name dev-main
+composer create-project viames/pair_boilerplate my_project_name 5.0.0-alpha.2
 cd my_project_name
 composer show viames/pair
 ```
 
-To select the stable Pair 4 starter instead, replace `dev-main` with `"^4.0"`.
+The version in `create-project` selects the boilerplate release. The last
+command shows the installed framework version. For the stable Pair 4 starter,
+replace `5.0.0-alpha.2` with `"^4.0"`.
+
 Open the new project's URL in your browser.
 
 ```text
