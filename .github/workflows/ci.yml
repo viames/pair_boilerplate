@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: viames/pair
-          ref: 5.0.0-alpha.2
+          ref: 419cd4148e90bc869e3baaf176d8a32d8464cfda
           path: pair
       - uses: shivammathur/setup-php@v2
         with:
@@ -66,3 +66,4 @@ jobs:
           PAIR_INSTALL_DB_NAME: pair_test_starter
           PAIR_INSTALL_DB_USER: pair_test
           PAIR_INSTALL_DB_PASS: pair-test
+          PAIR_INSTALL_PHPUNIT: ${{ github.workspace }}/starter/vendor/bin/phpunit

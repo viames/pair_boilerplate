@@ -19,7 +19,12 @@ final class Pair5MigrationTest extends TestCase {
 	public function testFullEdition(): void {
 
 		$root = $this->projectRoot();
-		$this->assertSame(5, (int)Composer\InstalledVersions::getVersion('viames/pair'));
+		$version = Composer\InstalledVersions::getPrettyVersion('viames/pair') ?? '';
+		if (preg_match('/^dev-v5-([0-9a-f]{8})$/D', $version, $snapshot)) {
+			$this->assertStringStartsWith($snapshot[1], Composer\InstalledVersions::getReference('viames/pair') ?? '');
+		} else {
+			$this->assertSame(5, (int)Composer\InstalledVersions::getVersion('viames/pair'));
+		}
 		$this->assertFalse(Composer\InstalledVersions::isInstalled('viames/pair-api'));
 		$this->assertTrue(class_exists(Pair\Html\Form::class));
 		$this->assertContains('basic', scandir($root . '/templates'));

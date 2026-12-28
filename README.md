@@ -16,6 +16,8 @@ Bundled modules use `Pair\Web\Controller`, `PageResponse` and typed `*PageState`
 
 ## Release status
 
+The main branch uses the Pair 5 development snapshot `419cd414`. The installation command below selects the published alpha.2 starter.
+
 [Pair Boilerplate 5.0.0-alpha.2](https://github.com/viames/pair_boilerplate/releases/tag/5.0.0-alpha.2)
 is a prerelease for the [full Pair 5 framework](https://github.com/viames/pair/releases/tag/5.0.0-alpha.2).
 Composer installs `viames/pair` for forms, templates, the inspector and Crafter.
