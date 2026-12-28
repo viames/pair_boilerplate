@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use Composer\InstalledVersions;
+use Pair\Core\Application;
 use Pair\Core\Env;
 use Pair\Helpers\Translator;
 use Pair\Html\Breadcrumb;
+use Pair\Html\Escape;
 use Pair\Html\Form;
 use Pair\Models\Audit;
 use Pair\Models\Session;
@@ -44,7 +47,7 @@ class UserController extends Controller {
 	}
 
 	/**
-	 * Render or submit the login page through the explicit Pair v4 response path.
+	 * Render or submit the sign-in form using the native Pair session.
 	 */
 	public function loginAction(): ?PageResponse {
 
@@ -57,22 +60,24 @@ class UserController extends Controller {
 			return $this->loginPage();
 		}
 
+		if (!$this->model->getLoginForm()->checkToken()) {
+			return $this->loginPage($this->translate('SESSION_EXPIRED_RELOAD_PAGE'));
+		}
+
 		$username = trim((string)$this->input()->string('username', ''));
-		$password = trim((string)$this->input()->string('password', ''));
-		$timezone = $this->input()->string('timezone');
+		$password = (string)$this->input()->string('password', '');
+		$timezone = User::getValidTimeZone((string)$this->input()->string('timezone', ''))->getName();
 		$remember = $this->input()->bool('remember', false) ?? false;
 
 		if ($username === '' or $password === '') {
-			$this->toastError($this->translate('AUTHENTICATION_REQUIRES_USERNAME_AND_PASSWORD'));
-			return $this->loginPage();
+			return $this->loginPage($this->translate('AUTHENTICATION_REQUIRES_USERNAME_AND_PASSWORD'));
 		}
 
 		$result = User::doLogin($username, $password, $timezone);
 
 		if ($result->error) {
 			sleep(3);
-			$this->toastError((string)$result->message);
-			$this->redirect('user/login');
+			return $this->loginPage((string)$result->message);
 		}
 
 		$user = new User((int)$result->userId);
@@ -82,17 +87,39 @@ class UserController extends Controller {
 		}
 
 		// Restore the interrupted destination when the user was redirected to login.
-		$page = $this->getPersistentState('lastRequestedUrl');
+		$page = Application::sanitizeInternalRedirectUrl((string)$this->getPersistentState('lastRequestedUrl'));
 		$this->unsetPersistentState('lastRequestedUrl');
 
-		if (is_string($page) and trim($page) !== '') {
+		if (is_string($page) and !in_array(trim($page, '/ '), ['', 'login', 'user/login'], true)) {
 			$this->redirect($page);
 		}
 
 		$landing = $user->landing();
-		$this->redirect($landing->module . '/' . $landing->action);
+		$this->redirect($landing ? rtrim($landing->module . '/' . $landing->action, '/') : 'user/profile');
 
 		return null;
+
+	}
+
+	/**
+	 * Give new administrators a starting point without exposing developer tools to other users.
+	 */
+	public function welcomeAction(): PageResponse {
+
+		$user = $this->currentUser();
+		if (!$user->super) {
+			$this->redirect($user->canAccess('users') ? 'users' : 'user/profile');
+		}
+
+		$this->app->style = 'login';
+		$state = new UserWelcomePageState(
+			(string)$user->name,
+			(string)Env::get('APP_NAME'),
+			(string)InstalledVersions::getPrettyVersion('viames/pair'),
+			'development' === Application::getEnvironment()
+		);
+
+		return $this->page('welcome', $state, Escape::html($state->application));
 
 	}
 
@@ -107,7 +134,7 @@ class UserController extends Controller {
 		return $this->page(
 			'profile',
 			new UserProfilePageState($form),
-			$this->translate('USER_PROFILE_OF', $user->fullName)
+			Escape::html($this->translate('USER_PROFILE_OF', $user->fullName))
 		);
 
 	}
@@ -119,11 +146,14 @@ class UserController extends Controller {
 
 		$user = $this->currentUser();
 		$form = $this->buildProfileForm($user);
+		$this->loadScript('js/user.js?' . Assets::suffix(), true);
+		$title = Escape::html($this->translate('USER_EDIT', $user->fullName));
+		$this->pageHeading($title);
 
 		return $this->page(
 			'profileEdit',
 			new UserProfileEditPageState($form, (string)$user->fullName),
-			$this->translate('USER_EDIT', $user->fullName)
+			$title
 		);
 
 	}
@@ -157,7 +187,7 @@ class UserController extends Controller {
 		$oldUser = clone $user;
 		$form = $this->model->getUserForm();
 
-		if (!$form->isValid()) {
+		if (!$form->checkToken() or !$form->isValid()) {
 			$this->toastError($this->translate('ERROR_FORM_IS_NOT_VALID'));
 			$this->redirect('user/profileEdit');
 		}
@@ -192,14 +222,14 @@ class UserController extends Controller {
 	/**
 	 * Build the explicit login page response.
 	 */
-	private function loginPage(): PageResponse {
+	private function loginPage(?string $error = null): PageResponse {
 
 		$this->app->style = 'login';
 
 		return $this->page(
 			'login',
-			new UserLoginPageState($this->model->getLoginForm()),
-			Env::get('APP_NAME')
+			new UserLoginPageState($this->model->getLoginForm(), $error),
+			Escape::html(Env::get('APP_NAME'))
 		);
 
 	}

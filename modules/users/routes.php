@@ -8,5 +8,5 @@
 use Pair\Core\Router;
 
 Router::addRoute('/new', 'userNew');
-Router::addRoute('/edit/:id([0-9])+', 'userEdit');
+Router::addRoute('/edit/:id([0-9]+)', 'userEdit');
 Router::addRoute('/list', 'default');

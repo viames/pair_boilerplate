@@ -1,9 +1,8 @@
 <div class="row">
 	<div class="col-lg-12">
 		<div class="card">
-			<div class="card-header">
-				<h5 class="float-left"><?php BoilerplateLayout::printText('SELF_TEST'); ?></h5>
-				<a class="btn btn-primary btn-sm float-right" href="selftest/default"><i class="fa fa-redo"></i> <?php BoilerplateLayout::printText('REFRESH'); ?></a>
+			<div class="card-header text-end">
+				<a class="btn btn-primary btn-sm" href="selftest/default"><i class="fa fa-redo" aria-hidden="true"></i> <?php BoilerplateLayout::printText('REFRESH'); ?></a>
 			</div>
 			<div class="card-body">
 				<div class="table-responsive">

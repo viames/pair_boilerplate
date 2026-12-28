@@ -4,6 +4,7 @@ use Pair\Core\Router;
 use Pair\Models\Module;
 use Pair\Models\Rule;
 use Pair\Html\Breadcrumb;
+use Pair\Html\Form;
 use Pair\Web\PageResponse;
 
 class RulesController extends BoilerplateController {
@@ -50,23 +51,27 @@ class RulesController extends BoilerplateController {
 	 */
 	public function addAction(): PageResponse {
 
+		if (!(new Form())->checkToken()) {
+			$this->toastError($this->translate('SESSION_EXPIRED_RELOAD_PAGE'));
+			return $this->defaultAction();
+		}
+
 		// get input value
 		$moduleId   = (int)$this->input()->int('moduleId', 0);
-		$action		= trim((string)$this->input()->string('actionField', '')) ?: NULL;
-		$adminOnly  = (bool)$this->input()->bool('adminOnly', false);
+		$action		= trim((string)$this->input()->string('actionField', ''));
+		$action		= '' === $action ? null : $action;
+		$superOnly  = (bool)$this->input()->bool('superOnly', false);
 
-		$rule = Rule::getRuleModuleName($moduleId, $action, $adminOnly);
+		// A null action is the module-wide grant and must be matched with IS NULL.
+		$rule = Rule::findByAttributes((object)compact('moduleId', 'action', 'superOnly'));
+		$module = new Module($moduleId);
 
 		if (!$rule) {
 
 			$rules = new Rule();
 			$rules->moduleId	= $moduleId;
 			$rules->action		= $action;
-			$rules->adminOnly   = $adminOnly;
-
-			// TODO remove this after remove module field from rules table
-			$module = new Module($moduleId);
-			$rules->module = $module->name;
+			$rules->superOnly	= $superOnly;
 
 			if ($rules->create()) {
 				$this->toast($this->translate('RULE_HAS_BEEN_CREATED', $module->name));
@@ -77,7 +82,7 @@ class RulesController extends BoilerplateController {
 
 		}  else {
 			
-			$this->toastError($this->translate('RULE_EXISTS', array($rule->moduleName, $rule->ruleAction)));
+			$this->toastError($this->translate('RULE_EXISTS', [$module->name, $rule->action ?? '*']));
 			
 		}
 
@@ -102,32 +107,38 @@ class RulesController extends BoilerplateController {
 	 */
 	public function changeAction(): PageResponse {
 
+		if (!(new Form())->checkToken()) {
+			$this->toastError($this->translate('SESSION_EXPIRED_RELOAD_PAGE'));
+			return $this->defaultAction();
+		}
+
 		$rule = new Rule((int)$this->input()->int('id', 0));
 
 		// get input value
 		$moduleId   = (int)$this->input()->int('moduleId', 0);
 		$action		= trim((string)$this->input()->string('actionField', ''));
-		$adminOnly  = (bool)$this->input()->bool('adminOnly', false);
+		$action		= '' === $action ? null : $action;
+		$superOnly  = (bool)$this->input()->bool('superOnly', false);
 
 		// checks if record already exists
-		$checkRule = Rule::getRuleModuleName($moduleId, $action, $adminOnly);
+		$checkRule = Rule::findByAttributes((object)compact('moduleId', 'action', 'superOnly'));
 
 		// get module name
 		$module = new Module($moduleId);
 
 		// if nothing found or record has the same ID
-		if (!$checkRule) {
+		if (!$checkRule or $checkRule->id === $rule->id) {
 
 			$rule->moduleId  = $moduleId;
 			$rule->action	 = $action;
-			$rule->adminOnly = $adminOnly;
+			$rule->superOnly = $superOnly;
 
 			if ($rule->store()) {
 				$this->toast($this->translate('RULE_HAS_BEEN_CHANGED_SUCCESSFULLY', $module->name));
 			}
 
 		} else {
-			$this->toastError($this->translate('RULE_EDIT_EXISTS', array($module->name, $checkRule->ruleAction)));
+			$this->toastError($this->translate('RULE_EDIT_EXISTS', [$module->name, $checkRule->action ?? '*']));
 		}
 
 		return $this->defaultAction();
@@ -165,7 +176,7 @@ class RulesController extends BoilerplateController {
 		$rules = $this->model->getAclModelRules();
 
 		foreach ($rules as $rule) {
-			$rule->adminIcon = $rule->admin_only ? '<i class="fa fa-check text-success fa-lg"></i>' : '';
+			$rule->adminIcon = $rule->super_only ? '<i class="fa fa-check text-success fa-lg"></i>' : '';
 		}
 
 		return new RulesDefaultPageState($rules, $pagination->render());

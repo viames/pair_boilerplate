@@ -1,21 +1,13 @@
-// Initialize public user form helpers after the DOM is ready.
-$(document).ready(function() {
-	
-	// show password content in user edit
-	$('.show-hide-password').click(function() {
-		var input = $(this).prev('input');
-		if ('text' == input.attr('type')) {
-			input.attr('type', 'password');
-			$(this).children('.fa').removeClass('fa-eye-slash').addClass('fa-eye');
-			//$('input[name="password"]').attr('type', type);
-		} else {
-			input.attr('type', 'text');
-			$(this).children('.fa').removeClass('fa-eye').addClass('fa-eye-slash');
-		}
+'use strict';
+
+const passwordToggle = document.getElementById('showPassword');
+const profilePassword = document.getElementById('password');
+
+if (passwordToggle && profilePassword) {
+	passwordToggle.closest('[data-password-toggle]').hidden = false;
+
+	// Keep the same input so password managers retain the new value.
+	passwordToggle.addEventListener('change', () => {
+		profilePassword.type = passwordToggle.checked ? 'text' : 'password';
 	});
-
-	// Store the browser timezone in the form when the field is present.
-	var timezone = jstz.determine();
-	$("input[name='timezone']").val(timezone.name());
-
-});
+}

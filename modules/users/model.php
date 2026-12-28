@@ -79,7 +79,7 @@ class UsersModel extends Model {
 			' CONCAT_WS(" ", m.name, r.action) AS module_action' .
 			' FROM `rules` AS r' .
 			' INNER JOIN `modules` AS m ON r.module_id = m.id' .
-			' WHERE admin_only = 0' .
+			' WHERE r.super_only = 0' .
 			' ORDER BY m.name ASC, r.action ASC';
 	
 		return Rule::getObjectsByQuery($query);

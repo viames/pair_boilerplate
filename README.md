@@ -12,12 +12,14 @@ Skeleton project for building applications with [Pair PHP Framework](https://git
 
 This repository provides a ready-to-install baseline for small and medium PHP applications such as CRM tools, internal portals and web back offices. It includes authentication, users and groups, ACL management, localization, a REST API entry point, OAuth2 support, migrations and a generator for CRUD modules.
 
-The project targets the stable Pair 4 release line. Bundled modules use the explicit Pair 4 web path based on `Pair\Web\Controller`, `PageResponse` and typed `*PageState` classes. The `crafter` module generates Pair 4-style controller, state and layout files for new modules, while legacy implicit `View` variables are retained only where migration compatibility still requires them.
+Bundled modules use `Pair\Web\Controller`, `PageResponse` and typed `*PageState` classes. Crafter generates the controller, state and layouts for new modules.
 
 ## Release status
 
-Starter **4.0.0** targets stable Pair **^4.1.12**. The previous starter 3.x
-belongs to Pair 3. The installation below selects the Pair 4 starter explicitly.
+The **main** branch uses the [full Pair 5 preview](https://github.com/viames/pair/releases/tag/5.0.0-alpha.2).
+Forms, templates, the inspector and Crafter require the full `viames/pair` package.
+Composer accepts preview versions only for Pair, starting at **5.0.0-alpha.2**.
+The published **4.0.0** starter remains available for applications on stable Pair 4.
 See [RELEASING.md](RELEASING.md) for tests, publication order and the public
 installation gate.
 
@@ -38,23 +40,37 @@ installation gate.
 
 ## Installation
 
-Create a new project with Composer:
+Create a new Pair 5 project in your local Apache document root.
 
 ```shell
-composer create-project viames/pair_boilerplate my_project_name "^4.0"
+composer create-project viames/pair_boilerplate my_project_name dev-main
+cd my_project_name
+composer show viames/pair
 ```
 
-Open the project URL in the browser:
+To select the stable Pair 4 starter instead, replace `dev-main` with `"^4.0"`.
+Open the new project's URL in your browser.
 
 ```text
 http://localhost/my_project_name
 ```
 
-The installer starts automatically when the root URL is opened for the first time. It checks the environment, creates a new database or accepts an empty one, imports the Pair 4 baseline schema and seed data, writes the `.env` file, creates the first administrator account and removes itself after a successful installation.
+The installer checks the environment, creates a database or accepts an empty one,
+imports the schema and seed data, writes `.env`, creates the first administrator
+and removes itself on success. Keep the installer private until setup is complete.
 
 A populated database is rejected before schema, seed or collation writes. Use the migration runner for an existing application.
 
-After installation, open the application URL and log in with the generated administrator credentials shown by the installer. Change the generated password after the first login.
+Save the generated password before leaving the confirmation page. Sign in with
+the administrator email and that password. The welcome page shows the app name
+and installed Pair version. Change your password and run [Self test](#self-test).
+In development you can also open Crafter or copy the command to create your
+first module. After running it in the project directory, visit `/orders` under
+your app URL.
+
+Customize the welcome page in [modules/user/layouts/welcome.php](modules/user/layouts/welcome.php).
+The installer, login and welcome screens share [entry.css](public/css/entry.css)
+and [entry.js](public/js/entry.js). They work without a frontend build or a CDN.
 
 ## Apache Configuration
 
@@ -116,29 +132,33 @@ composer install
 When preparing a Pair dependency update in a development checkout, run
 `composer update viames/pair` and review the resulting lockfile diff.
 
+Composer copies `pair.css` and `PairLogBar.js` into `public/assets` on autoload
+generation. Keep the rest of `vendor` private.
+
 Composer runs `php migrate-cli.php` after install and update. Without `.env`,
 the hook exits successfully before connecting to the database. When configured,
 it applies Pair vendor migrations first and application migrations next.
 Prepare dependencies in an isolated release directory. Use
 `composer install --no-scripts` when you need to stage those dependencies
-independently of the database, then run `php migrate-cli.php` as a planned
-migration step against the intended schema.
+independently of the database. Then run `php bin/assets.php` in that directory
+and schedule `php migrate-cli.php` against the intended schema.
 
 Application migrations live in `/migrations` and should use the `YYYYMMDD_description.sql` naming convention. Treat migration files as append-only after they have been applied to an environment.
 
-When checking legacy code against the Pair 4 migration helper, run:
+Run the read-only compatibility check before upgrading a Pair 4 application.
 
 ```shell
-composer run upgrade-to-v4 -- --dry-run
+composer run upgrade:check -- --json
 ```
 
-Review the changed-file and warning summaries before using write mode. Follow
-the [Pair v4 upgrade guide](https://github.com/viames/pair/blob/main/UPGRADE_V4.md)
-for applications based on an older starter.
+Review the findings alongside the [Pair 5 upgrade guide](https://github.com/viames/pair/blob/5.0.0-alpha.2/UPGRADE_V5.md).
+The starter migration renames `rules.admin_only` to `rules.super_only` and keeps
+the existing flags and group destinations. Test this change on a database copy
+before switching code. New installations include the final column and a welcome
+destination for the administrator group.
 
-A new project resolves compatible stable dependencies and receives its own
-`composer.lock`. Commit that lock with the application. The starter template's
-obsolete lock is intentionally excluded from distributions.
+A new project resolves dependencies and receives its own `composer.lock`.
+Commit that lock with the application. The starter excludes it from distributions.
 
 ## Development Commands
 
@@ -157,7 +177,7 @@ tests separate from these starter release checks.
 Run the Pair CLI wrapper:
 
 ```shell
-composer run pair -- list
+composer run pair -- --help
 ```
 
 Generate a module:
@@ -178,7 +198,7 @@ Verify the distributable installation path before publishing the starter:
 php tests/install.php
 ```
 
-This command uses the sibling Pair checkout (override with `PAIR_FRAMEWORK_PATH`)
+This command uses a sibling Pair 5 checkout (override with `PAIR_FRAMEWORK_PATH`)
 and tests real Composer archives/create-project offline, both CLI entrypoints,
 the initial installer page and the starter unit suite. Supply only disposable
 `PAIR_INSTALL_DB_*` credentials for the optional fresh-schema/administrator test.
@@ -231,14 +251,14 @@ and its own `composer.lock` are created during dependency/application installati
 /public
     /assets
     /css
-    /img
+    /images
     /js
     /plugins
     .htaccess
     index.php
 /temp
 /templates
-    /template1
+    /basic
         default.php
         login.php
         404.php
@@ -269,7 +289,7 @@ Pair modules are organized around Controller, Model, state classes and layouts.
 
 Controllers should contain routing, access checks and request orchestration. Keep business rules, SQL details and presentation markup out of controllers.
 
-In Pair 4-style modules, controllers return explicit responses such as `PageResponse` and pass typed state objects to layouts.
+Controllers return explicit responses such as `PageResponse` and pass typed state objects to layouts.
 
 ### Model
 
@@ -278,8 +298,6 @@ Models should contain business logic, queries and form handling that is shared b
 ### Page State and Layouts
 
 Typed `*PageState` classes carry the data needed by a page. Layout files render HTML and should stay presentation-focused, with only simple conditions, loops and escaped output.
-
-Do not add new legacy `View` classes for Pair 4 modules. Prefer typed state classes and explicit responses.
 
 ## Crafter Module
 

@@ -17,6 +17,28 @@ final class InstallerTest extends TestCase {
 		eval(substr($source, 5, $end - 5));
 	}
 
+	/** Preserve ordinary fields on failure but never embed a database password in HTML. */
+	public function testRetryForm(): void {
+		$installer = $this->installer($this->createStub(PDO::class));
+		$_POST = ['productName' => 'A & B', 'dbPass' => 'private-test-input'];
+		$session = $_SESSION ?? [];
+		ob_start();
+		try {
+			$installer->printSetupPage();
+			$html = ob_get_contents();
+			$this->assertStringContainsString('value="A &amp; B"', $html);
+			$this->assertStringNotContainsString('private-test-input', $html);
+			$this->assertStringContainsString('action="/example/"', $html);
+			$this->assertStringContainsString('href="/example/css/entry.css?', $html);
+			$this->assertStringContainsString('name="csrfToken"', $html);
+			$this->assertStringNotContainsString('src="https:', $html);
+		} finally {
+			ob_end_clean();
+			$_POST = [];
+			$_SESSION = $session;
+		}
+	}
+
 	/** Zero affected rows is a successful DDL result and must not stop a fresh installation. */
 	public function testDdlSuccess(): void {
 		$schema = $this->createStub(PDOStatement::class);
@@ -99,6 +121,7 @@ final class InstallerTest extends TestCase {
 		$installer = (new ReflectionClass(Installer::class))->newInstanceWithoutConstructor();
 		(new ReflectionProperty(Installer::class, 'dbh'))->setValue($installer, $pdo);
 		(new ReflectionProperty(Installer::class, 'rootFolder'))->setValue($installer, dirname(__DIR__));
+		(new ReflectionProperty(Installer::class, 'baseUri'))->setValue($installer, '/example');
 		return $installer;
 	}
 }

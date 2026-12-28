@@ -241,7 +241,7 @@ CREATE TABLE IF NOT EXISTS `options` (
 CREATE TABLE IF NOT EXISTS `rules` (
 	`id` int unsigned NOT NULL AUTO_INCREMENT,
 	`action` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-	`admin_only` tinyint(1) NOT NULL DEFAULT '0',
+	`super_only` tinyint(1) NOT NULL DEFAULT '0',
 	`module_id` int unsigned NOT NULL,
 	PRIMARY KEY (`id`),
 	UNIQUE KEY `module_action` (`module_id`,`action`) USING BTREE,

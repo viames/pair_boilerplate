@@ -6,6 +6,7 @@
 			</div>
 			<div class="card-body">
 				<form action="rules/add" method="post" class="form-horizontal" data-parsley-validate>
+					<?php $state->form->printToken(); ?>
 					<fieldset>
 						<div class="form-group">
 							<label class="col-md-3 control-label"><?php BoilerplateLayout::printText('MODULE'); ?></label>
@@ -17,7 +18,7 @@
 						</div>
 						<div class="form-group">
 							<label class="col-md-3 control-label"><?php BoilerplateLayout::printText('ADMIN_ONLY'); ?></label>
-							<div class="col-md-9"><?php $state->form->printControl('adminOnly') ?></div>
+							<div class="col-md-9"><?php $state->form->printControl('superOnly') ?></div>
 						</div> 
 						<div class="form-group">
 							<div class="col-md-push-3 col-md-9">

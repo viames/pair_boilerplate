@@ -1,10 +1,10 @@
 <?php
 
+use Pair\Core\Env;
 use Pair\Core\Model;
 use Pair\Html\Form;
 use Pair\Models\Locale;
 use Pair\Helpers\Options;
-use Pair\Helpers\Translator;
 
 class UserModel extends Model {
 
@@ -17,13 +17,15 @@ class UserModel extends Model {
 		
 		$form->classForControls('form-control');
 		
-		$form->text('username', array('autocorrect'=>'off', 'autocapitalize'=>'off'))
-			->required()->minLength(3)->placeholder(Translator::do('USERNAME'))
-			->label('USERNAME');
-		$form->password('password', array('autocorrect'=>'off', 'autocapitalize'=>'off'))
-			->required()->placeholder(Translator::do('PASSWORD'))
-			->label('PASSWORD');
-		$form->hidden('timezone');
+		$attributes = ['autocomplete' => 'username', 'autocorrect' => 'off', 'autocapitalize' => 'none'];
+		if (Env::get('PAIR_AUTH_BY_EMAIL')) {
+			$form->email('username', $attributes)->id('username')->required()->label('EMAIL');
+		} else {
+			$form->text('username', $attributes)->id('username')->required()->minLength(3)->label('USER_LOGIN_USERNAME_LABEL');
+		}
+		$form->password('password', ['autocomplete' => 'current-password'])
+			->id('password')->required()->label('USER_LOGIN_PASSWORD_LABEL');
+		$form->hidden('timezone')->value(date_default_timezone_get());
 		
 		return $form;
 		
@@ -42,14 +44,14 @@ class UserModel extends Model {
 		
 		$locales = Locale::getExistentTranslations();
 
-		$form->text('name')->required()->minLength(2);
-		$form->text('surname')->required()->minLength(2);
-		$form->email('email');
-		$form->text('username')->required()->minLength(3)->placeholder('Username');
-		$form->password('password', array('autocomplete'=>'off', 'autocorrect'=>'off', 'autocapitalize'=>'off'))
-			->minLength($minLength)->class('pwstrength');
-		$form->checkbox('showPassword');
-		$form->select('localeId')->options($locales,'id','languageCountry')->required();
+		$form->text('name')->id('name')->required()->minLength(2);
+		$form->text('surname')->id('surname')->required()->minLength(2);
+		$form->email('email')->id('email');
+		$form->text('username')->id('username')->required()->minLength(3)->placeholder('Username');
+		$form->password('password', ['autocomplete' => 'new-password'])
+			->id('password')->minLength($minLength)->class('pwstrength');
+		$form->checkbox('showPassword')->id('showPassword');
+		$form->select('localeId')->id('localeId')->options($locales,'id','languageCountry')->required();
 
 		return $form;
 

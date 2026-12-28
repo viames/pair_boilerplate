@@ -213,7 +213,7 @@ class CrafterModel extends Model {
 		$path = $commonClass ? $this->commonClassPath() : $folder . '/classes/' . $this->objectName . '.php';
 		$this->saveClass($path);
 
-		// create the controller, state and layout files with the Pair v4 rendering boundary
+		// create the controller, state and layout files with the Pair 5 rendering boundary
 		$this->saveController($folder . '/controller.php');
 		$this->saveModel($folder . '/model.php');
 		$this->saveDefaultPageState($folder . '/classes/' . ucfirst($this->moduleName) . 'DefaultPageState.php');
@@ -545,7 +545,7 @@ class CrafterModel extends Model {
 	}
 
 	/**
-	 * Return PHP code that reads the object key from the Pair v4 input object.
+	 * Return PHP code that reads the object key from the Pair 5 input object.
 	 */
 	private function getInputKeyExpression(): string {
 
@@ -727,7 +727,7 @@ class CrafterModel extends Model {
 		// create Rule object
 		$rule = new Rule();
 		$rule->moduleId = $module->id;
-		$rule->adminOnly = false;
+		$rule->superOnly = false;
 		$rule->store();
 
 		// Rule registration
@@ -895,7 +895,7 @@ class ' . $this->objectName . ' extends ActiveRecord {
 	}
 
 	/**
-	 * Save the generated Pair 4 controller for a generated module.
+	 * Save the generated Pair 5 controller for a generated module.
 	 */
 	private function saveController(string $file): void {
 
@@ -944,7 +944,7 @@ class ' . ucfirst($this->moduleName) . 'Controller extends Controller {
 	}
 
 	/**
-	 * Mostra la lista degli oggetti disponibili con paginazione Pair v4.
+	 * Mostra la lista degli oggetti disponibili con paginazione Pair 5.
 	 */
 	public function defaultAction(): PageResponse {
 
@@ -1426,12 +1426,12 @@ declare(strict_types=1);
 use Pair\Orm\Collection;
 
 /**
- * Contratto Pair v4 della lista ' . $this->moduleName . '.
+ * Contratto Pair 5 della lista ' . $this->moduleName . '.
  */
 final class ' . ucfirst($this->moduleName) . 'DefaultPageState {
 
 	/**
-	 * Costruisce il contratto Pair v4 della lista ' . $this->moduleName . '.
+	 * Costruisce il contratto Pair 5 della lista ' . $this->moduleName . '.
 	 */
 	public function __construct(
 		public Collection $' . Utilities::getCamelCase($this->tableName) . ',
@@ -1461,12 +1461,12 @@ declare(strict_types=1);
 use Pair\Html\Form;
 
 /**
- * Contratto Pair v4 dei form ' . $this->moduleName . '.
+ * Contratto Pair 5 dei form ' . $this->moduleName . '.
  */
 final class ' . ucfirst($this->moduleName) . 'FormPageState {
 
 	/**
-	 * Costruisce il contratto Pair v4 dei form ' . $this->moduleName . '.
+	 * Costruisce il contratto Pair 5 dei form ' . $this->moduleName . '.
 	 */
 	public function __construct(
 		public Form $form,
@@ -1677,7 +1677,7 @@ final class ' . ucfirst($this->moduleName) . 'FormPageState {
 	}
 
 	/**
-	 * Crea un wrapper Pair v4 che include la layout con stato tipizzato.
+	 * Crea un wrapper Pair 5 che include la layout con stato tipizzato.
 	 */
 	private function saveLayoutPage(string $file, string $stateClass, string $layoutFile): void {
 

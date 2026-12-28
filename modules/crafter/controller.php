@@ -390,8 +390,8 @@ class CrafterController extends Controller {
 		$form->classForControls('form-control');
 		$form->text('objectName')->required()->value($this->model->objectName)->label('OBJECT_NAME');
 		$form->text('moduleName')->required()->value($this->model->moduleName)->label('MODULE_NAME');
-		$form->checkbox('commonClass')->value(false)->class('switchery')->label('COMMON_CLASS');
-		$form->checkbox('migration')->value(true)->class('switchery')->label('MIGRATION');
+		$form->checkbox('commonClass')->value(0)->class('switchery')->label('COMMON_CLASS');
+		$form->checkbox('migration')->value(1)->class('switchery')->label('MIGRATION');
 		$form->hidden('tableName')->required()->value($tableName)->label('TABLE_NAME');
 
 		// Prepara gli switch ACL per tutti i gruppi disponibili nel runtime corrente.

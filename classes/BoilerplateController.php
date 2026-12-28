@@ -10,7 +10,7 @@ use Pair\Orm\ActiveRecord;
 use Pair\Web\Controller;
 
 /**
- * Shared Pair v4 controller helpers for boilerplate modules.
+ * Shared Pair 5 controller helpers for boilerplate modules.
  */
 abstract class BoilerplateController extends Controller {
 

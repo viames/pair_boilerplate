@@ -4,3 +4,5 @@
 /.vscode/
 /temp
 /vendor/
+/public/assets/pair.css
+/public/assets/PairLogBar.js

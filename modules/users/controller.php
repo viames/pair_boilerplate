@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Pair\Core\Env;
 use Pair\Core\Router;
 use Pair\Exceptions\AppException;
 use Pair\Helpers\Options;
@@ -57,7 +58,7 @@ class UsersController extends Controller {
 	 */
 	public function userAddAction(): ?PageResponse {
 
-		$userField = PAIR_AUTH_BY_EMAIL ? 'email' : 'username';
+		$userField = Env::get('PAIR_AUTH_BY_EMAIL') ? 'email' : 'username';
 		$username = strtolower(trim((string)$this->input()->string($userField, '')));
 		$password = trim((string)$this->input()->string('password', ''));
 		$minPassword = (int)Options::get('password_min');
@@ -80,7 +81,7 @@ class UsersController extends Controller {
 
 		if ($form->isValid() and $newUser->create()) {
 			$this->toast($this->translate('USER_HAS_BEEN_CREATED', $newUser->fullName));
-			$this->redirect('users/userList');
+			$this->redirect('users');
 		}
 
 		$this->toastError($this->translate('USER_HAS_NOT_BEEN_CREATED', $newUser->fullName));
@@ -124,7 +125,7 @@ class UsersController extends Controller {
 			return $this->buildUserEditPage($user);
 		}
 
-		$userField = PAIR_AUTH_BY_EMAIL ? 'email' : 'username';
+		$userField = Env::get('PAIR_AUTH_BY_EMAIL') ? 'email' : 'username';
 		$username = trim((string)$this->input()->string($userField, ''));
 		$password = trim((string)$this->input()->string('password', ''));
 
@@ -454,7 +455,7 @@ class UsersController extends Controller {
 		$form->control('password')->required();
 
 		if (is_null($user)) {
-			$form->control('enabled')->value(true);
+			$form->control('enabled')->value(1);
 			$form->control('localeId')->value(Locale::getDefault()->id);
 			return $form;
 		}
@@ -609,7 +610,7 @@ class UsersController extends Controller {
 			->empty('- Seleziona -');
 
 		if (is_null($group)) {
-			$form->control('default')->value(is_null($defaultGroup));
+			$form->control('default')->value((int)is_null($defaultGroup));
 		} else {
 			$form->values($group);
 		}
@@ -860,7 +861,7 @@ class UsersController extends Controller {
 	 */
 	private function setUsersMenu(): void {
 
-		$this->app->activeMenuItem = 'users/userList';
+		$this->app->activeMenuItem = 'users';
 
 	}
 

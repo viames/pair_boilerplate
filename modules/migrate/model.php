@@ -1,6 +1,7 @@
 <?php
 
 use Pair\Core\Model;
+use Pair\Exceptions\CriticalException;
 use Pair\Exceptions\PairException;
 use Pair\Models\Migration;
 use Pair\Orm\Database;
@@ -36,7 +37,13 @@ class MigrateModel extends Model {
 	 */
 	public function hasDatabaseConnection(): bool {
 
-		return $this->db->isConnected();
+		// Pair 5 opens PDO lazily, including when Composer runs the CLI hook first.
+		try {
+			$this->db->connect();
+			return $this->db->isConnected();
+		} catch (CriticalException) {
+			return false;
+		}
 
 	}
 
@@ -430,11 +437,17 @@ class MigrateModel extends Model {
 	}
 
 	/**
-	 * Parse a migration file and apply local guards when running known Pair migrations.
+	 * Parse a migration file and skip schema changes that are already present.
 	 */
 	private function getGuardedMigrationsForSource(string $filePath, string $file, string $source): array {
 
 		$migrations = $this->parseMigrationFile($filePath);
+
+		// Some applications already adopted Pair's super_only column independently.
+		if (Migration::SOURCE_APP === $source and '20261228_rule_super_only.sql' === $file
+			and $this->db->describeColumn('rules', 'super_only') and !$this->db->describeColumn('rules', 'admin_only')) {
+			return [];
+		}
 
 		if (Migration::SOURCE_PAIR !== $source || !in_array($file, self::GUARDED_PAIR_MIGRATIONS, true)) {
 			return $migrations;

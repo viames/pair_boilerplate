@@ -28,7 +28,7 @@ if (!file_exists(__DIR__ . '/.env')) {
 }
 
 // initialize the Application only after confirming the project has been configured.
-$app = Application::getInstance();
+$app = Application::getInstance()->headless();
 
 include 'modules/migrate/model.php';
 $model = new MigrateModel();

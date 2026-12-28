@@ -16,9 +16,6 @@
 			body {
 				background: #f3f5f8;
 			}
-			#sidebar-wrapper .nav {
-				flex-direction: column;
-			}
 			#page-content-wrapper {
 				min-width: 0;
 			}
@@ -26,12 +23,12 @@
 	</head>
 	<body>
 		<div class="d-flex min-vh-100" id="wrapper">
-			<aside class="border-end bg-white" id="sidebar-wrapper">
+			<aside class="admin-sidebar border-end bg-white" id="sidebar-wrapper">
 				<div class="sidebar-heading border-bottom bg-light">
-					<a href="{{baseHref}}" class="text-decoration-none fw-semibold text-dark">Pair Boilerplate</a>
+					<a href="{{baseHref}}" class="text-decoration-none fw-semibold text-dark text-break">{{applicationName}}</a>
 				</div>
 				<nav class="p-2">
-					<ul class="nav gap-1">
+					<ul class="admin-menu nav gap-1">
 						{{sideMenu}}
 					</ul>
 				</nav>
@@ -40,7 +37,7 @@
 				<header class="border-bottom bg-white px-3 py-3">
 					<div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
 						<div class="d-flex align-items-center gap-3">
-							<button class="btn btn-outline-secondary btn-sm" id="sidebarToggle" type="button">Menu</button>
+							<button class="btn btn-outline-secondary" id="sidebarToggle" aria-controls="sidebar-wrapper" type="button">Menu</button>
 							<div>
 								<div class="small text-uppercase text-muted">Admin</div>
 								<h1 class="h4 mb-0">{{heading}}</h1>

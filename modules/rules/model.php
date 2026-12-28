@@ -49,7 +49,7 @@ class RulesModel extends Model {
 		$form->hidden('id');
 		$form->select('moduleId')->options($modules, 'id', 'name')->required();
 		$form->text('actionField');
-		$form->checkbox('adminOnly')->class('switchery');
+		$form->checkbox('superOnly')->class('switchery');
 		
 		return $form;
 		

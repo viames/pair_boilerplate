@@ -11,5 +11,5 @@ Router::addRoute('/login', 'login', 'user');
 Router::addRoute('/logout', 'logout', 'user');
 
 Router::addRoute('/groups', 'groupList', 'users');
-Router::addRoute('/groups/edit/:id([0-9])+', 'groupEdit', 'users');
+Router::addRoute('/groups/edit/:id([0-9]+)', 'groupEdit', 'users');
 Router::addRoute('/groups/new', 'groupNew', 'users');

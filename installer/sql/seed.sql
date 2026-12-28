@@ -10,14 +10,13 @@ INSERT INTO `acl` (`id`, `rule_id`, `group_id`, `is_default`)
 VALUES
 	(1,1,1,0),
 	(2,2,1,0),
-	(3,3,1,0),
 	(4,4,1,0),
 	(5,5,1,0),
 	(6,6,1,0),
 	(7,7,1,0),
 	(8,8,1,0),
 	(9,9,1,0),
-	(10,10,1,1),
+	(10,10,1,0),
 	(11,11,1,0),
 	(12,12,1,0),
 	(13,13,1,0),
@@ -26,7 +25,8 @@ VALUES
 	(17,17,1,0),
 	(18,18,1,0),
 	(19,19,1,0),
-	(20,20,1,0);
+	(20,20,1,0),
+	(21,21,1,1);
 
 /*!40000 ALTER TABLE `acl` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -957,7 +957,8 @@ VALUES
 	(7,'20260510_api_tokens_device_metadata.sql','pair',1,'Baseline Pair migration already reflected in installer schema.',0,1,NOW(),NOW()),
 	(8,'20260918_user_passkeys.sql','pair',1,'Baseline Pair migration already reflected in installer schema.',0,1,NOW(),NOW()),
 	(9,'20260412_create_migrations_table.sql','app',1,'Baseline application migration already reflected in installer schema.',0,1,NOW(),NOW()),
-	(10,'20260412_sample_migration.sql','app',1,'Baseline application migration already reflected in installer schema.',0,1,NOW(),NOW());
+	(10,'20260412_sample_migration.sql','app',1,'Baseline application migration already reflected in installer schema.',0,1,NOW(),NOW()),
+	(11,'20261228_rule_super_only.sql','app',1,'Baseline application migration already reflected in installer schema.',0,1,NOW(),NOW());
 
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -1018,7 +1019,7 @@ UNLOCK TABLES;
 LOCK TABLES `rules` WRITE;
 /*!40000 ALTER TABLE `rules` DISABLE KEYS */;
 
-INSERT INTO `rules` (`id`, `action`, `admin_only`, `module_id`)
+INSERT INTO `rules` (`id`, `action`, `super_only`, `module_id`)
 VALUES
 	(1,NULL,0,1),
 	(2,NULL,1,2),
@@ -1037,7 +1038,8 @@ VALUES
 	(17,NULL,1,17),
 	(18,NULL,1,18),
 	(19,NULL,1,19),
-	(20,NULL,1,20);
+	(20,NULL,1,20),
+	(21,'welcome',0,9);
 
 /*!40000 ALTER TABLE `rules` ENABLE KEYS */;
 UNLOCK TABLES;

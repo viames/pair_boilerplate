@@ -15,6 +15,7 @@ if (file_exists($project . '/.env')) {
 }
 define('APPLICATION_PATH', $project);
 define('TEMP_PATH', $project . '/temp/');
+define('URL_PATH', '/starter');
 require $project . '/vendor/autoload.php';
 $host = getenv('PAIR_INSTALL_DB_HOST') ?: '127.0.0.1';
 $user = getenv('PAIR_INSTALL_DB_USER') ?: 'pair_test';
@@ -34,6 +35,7 @@ if ($end === false) {
 eval(substr($source, 5, $end - 5));
 $installer = (new ReflectionClass(Installer::class))->newInstanceWithoutConstructor();
 (new ReflectionProperty(Installer::class, 'rootFolder'))->setValue($installer, $project);
+(new ReflectionProperty(Installer::class, 'baseUri'))->setValue($installer, '/starter');
 (new ReflectionProperty(Installer::class, 'dbh'))->setValue($installer, $pdo);
 $_POST = ['productName' => 'Pair installation test', 'dbHost' => $host, 'dbName' => $name,
 	'dbUser' => $user, 'dbPass' => $password, 'name' => 'Test', 'surname' => 'Administrator', 'email' => 'admin@example.invalid'];
@@ -48,12 +50,15 @@ try {
 	if ($installer->getErrors() !== []) {
 		throw new RuntimeException('Administrator/configuration setup failed.');
 	}
-	$credential = null;
-	foreach ($installer->getNotifications() as $notification) {
-		if (preg_match('/Password: (\S+)/', $notification, $match)) {
-			$credential = $match[1];
-		}
+	// Verify the password the installer actually renders, not an internal notification.
+	ob_start();
+	$installer->printFinalPage();
+	$confirmation = ob_get_clean();
+	if (!preg_match('/data-credential>([^<]+)<\/code>/', $confirmation, $match)
+		or !str_contains($confirmation, 'href="/starter/"')) {
+		throw new RuntimeException('The installer did not present usable credentials and the project login URL.');
 	}
+	$credential = $match[1];
 	$hash = $pdo->query("SELECT hash FROM users WHERE username = 'admin@example.invalid'")->fetchColumn();
 	if (!is_string($credential) || !is_string($hash) || !password_verify($credential, $hash)) {
 		throw new RuntimeException('Generated administrator credential does not verify.');
@@ -77,6 +82,32 @@ try {
 	$user = new Pair\Models\User((int)$login->userId);
 	if ($login->error || !$user->isLoaded() || !$user->super || !$user->canAccess('selftest', 'default')) {
 		throw new RuntimeException('The generated administrator cannot authenticate or access protected modules.');
+	}
+	$landing = $user->landing();
+	if ($landing?->module !== 'user' or $landing->action !== 'welcome' or $user->localeId !== Pair\Models\Locale::getDefault()?->id) {
+		throw new RuntimeException('The new administrator must start on the welcome page in the application locale.');
+	}
+	if ($pdo->query('SELECT a.id FROM acl a LEFT JOIN rules r ON r.id = a.rule_id WHERE r.id IS NULL LIMIT 1')->fetchColumn() !== false) {
+		throw new RuntimeException('Every seeded permission must reference an installed rule.');
+	}
+	// Exercise the ACL query that super users normally bypass, without changing the saved account.
+	$user->super = false;
+	if (!$user->canAccess('users') or $user->canAccess('selftest')) {
+		throw new RuntimeException('Group grants must include regular rules and exclude super-only rules.');
+	}
+	// The module route file registers paths relative to /users.
+	$router = Pair\Core\Router::getInstance();
+	require $project . '/routes.php';
+	require $project . '/modules/users/routes.php';
+	if ('userEdit' !== $router->getModuleActionFromCustomUrl('/edit/42')?->action
+		or 'groupEdit' !== $router->getModuleActionFromCustomUrl('/groups/edit/42')?->action
+		or null !== $router->getModuleActionFromCustomUrl('/edit/invalid')) {
+		throw new RuntimeException('Numeric user and group edit links must match the installed Pair router.');
+	}
+	// A new process must establish its own lazy PDO connection before checking migration status.
+	$process = proc_open([PHP_BINARY, $project . '/migrate-cli.php'], [STDIN, STDOUT, STDERR], $pipes, $project);
+	if (!is_resource($process) or proc_close($process) !== 0) {
+		throw new RuntimeException('Configured starter migration hook failed.');
 	}
 	$phpunit = getenv('PAIR_INSTALL_PHPUNIT');
 	if ($phpunit !== false && is_file($phpunit)) {

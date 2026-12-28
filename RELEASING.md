@@ -1,38 +1,33 @@
-# Releasing the Pair 4 starter
+# Releasing the Pair 5 starter
 
-Starter **4.0.0** requires **Pair ^4.1.12**. The previous stable starter 3.x
-belongs to the Pair 3 line. Tests use local artifact versions and never publish
-packages or tags.
+The `main` branch requires the full **viames/pair ^5.0.0-alpha.2@alpha** package.
+Starter **4.0.0** remains the stable Pair 4 release. Tests use local artifact
+versions and never publish packages or tags.
 
-## Why this release
+## Preview scope
 
-The Pair 4 starter ships explicit controllers/page state, authentication, ACL,
-migrations and a fresh installer. It declares the actual PHP/extensions and
-requires the corrected Composer binary bootstrap. Its schema and seed include
-the current passkey table, Pair 4 `super` user field and baseline markers
-for both Pair and application migrations. Guest login checks loaded-user state;
-list pages format login dates and the Self test uses current runtime APIs. Fresh installation refuses a
-populated database and generates the administrator password with a cryptographic
-random source.
+Check the browser installer, first login, generated module and Self test on
+a fresh database. Check normal and super-user permissions separately. For an
+upgrade test, use an isolated copy of the previous schema. Verify the rule
+column rename preserves its values and a second migration run has no work.
 
-The template does not ship `composer.lock`: creating a new application resolves
-compatible stable dependencies and writes that application's own lock. Commit
-that generated lock in the application repository. Existing applications keep
-their own lock; this release does not migrate or update them.
+Keep the generated `composer.lock` with the consuming application. The starter
+template excludes this lock so every new app resolves its own dependencies.
 
 ## Verify candidates before publication
 
-Use sibling checkouts of `viames/pair` and `viames/pair_boilerplate`. Install the
-framework's dev dependencies, then run from the framework:
+Use a Pair 5 checkout matching the CI reference (currently `5.0.0-alpha.2`).
+Install the framework's dev dependencies and run these checks from the starter.
 
 ```sh
+composer install
+composer run upgrade:check
 composer test
-composer test:install -- ../pair_boilerplate
+PAIR_FRAMEWORK_PATH=/path/to/pair-5 php tests/install.php
 ```
 
-Or run `php tests/install.php` from the starter. Set `PAIR_FRAMEWORK_PATH` if the
-framework is not in the sibling `pair` directory. See the framework's
-[installation test guide](https://github.com/viames/pair/tree/main/tests/Integration/Composer)
+The default framework path is `../pair`. See the framework's
+[installation test guide](https://github.com/viames/pair/tree/5.0.0-alpha.2/tests/Integration/Composer)
 for Composer/zip requirements, offline artifact resolution and diagnostics.
 
 For the fresh-database gate, provision an isolated MySQL instance or empty
@@ -46,12 +41,14 @@ manual acceptance of browser login, authorization and the Self test module.
 The installation test labels local archives with candidate versions and uses an
 offline artifact repository. It runs actual `composer create-project` without
 `dev-main`, checks both CLI entrypoints and renders the first installer page.
-That is candidate evidence, not proof of the public Packagist installation path.
+Verify the public preview separately after a branch push with
+`composer create-project viames/pair_boilerplate my-project dev-main`.
 
-## Publication order
+## Stable publication order
 
 1. If this starter changes its minimum Pair requirement, publish the required
-   framework version first. Verify stable Composer resolution and the generated
+   stable framework version first. Remove the alpha allowance before tagging a
+   stable starter, then verify stable Composer resolution and the generated
    `vendor/bin/pair` from that published release. Follow the
    [Pair release procedure](https://github.com/viames/pair/blob/main/RELEASING.md).
 2. Verify the starter diff and test matrix. Keep `.env`, vendor trees, temporary

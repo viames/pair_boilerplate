@@ -16,7 +16,7 @@ final readonly class UserLoginPageState implements ReadModel {
 	/**
 	 * Build the login page state.
 	 */
-	public function __construct(public Form $form) {}
+	public function __construct(public Form $form, public ?string $error = null) {}
 
 	/**
 	 * Export the page state as an array for debugging and tooling.
@@ -27,6 +27,7 @@ final readonly class UserLoginPageState implements ReadModel {
 
 		return [
 			'form' => $this->form,
+			'error' => $this->error,
 		];
 
 	}

@@ -23,6 +23,7 @@ class SelftestController extends BoilerplateController {
 	public function defaultAction(): PageResponse {
 
 		$this->pageTitle($this->translate('SELF_TEST'));
+		$this->pageHeading($this->translate('SELF_TEST'));
 
 		return $this->page('default', $this->buildDefaultPageState(), $this->translate('SELF_TEST'));
 
@@ -60,7 +61,7 @@ class SelftestController extends BoilerplateController {
 		$migrationCheck = (!$pending['pair'] and !$pending['app']
 			and !$migrationModel->hasIncompleteMigrationForSource('pair')
 			and !$migrationModel->hasIncompleteMigrationForSource('app'));
-		$test->assertTrue('Executed migrations', $migrationCheck, $this->translate('APPLICATION'));
+		$test->assertTrue($this->translate('TEST_MIGRATIONS'), $migrationCheck, $this->translate('APPLICATION'));
 
 		$label = $this->translate('TEST_FOLDERS', implode(', ', SelfTest::FOLDERS));
 		$test->assertTrue($label, $test->checkFolders(), $this->translate('APPLICATION'));

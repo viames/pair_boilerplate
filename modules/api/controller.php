@@ -54,11 +54,20 @@ class ApiController extends PairApiController {
 	public function loginAction(): ResponseInterface {
 		
 		$username = trim((string)$this->input()->string('username', ''));
-		$password = trim((string)$this->input()->string('password', ''));
-		$timezone = trim((string)$this->input()->string('timezone', ''));
+		$password = (string)$this->input()->string('password', '');
+		$timezone = User::getValidTimeZone((string)$this->input()->string('timezone', ''))->getName();
 		
-		if ($username and $password) {
-	
+		if ('' !== $username and '' !== $password) {
+
+			// Pair's API pipeline is stateless. Only this legacy SID endpoint needs a native session.
+			if (PHP_SESSION_ACTIVE !== session_status() and !session_start([
+				'use_cookies' => 0,
+				'use_only_cookies' => 1,
+				'use_trans_sid' => 0
+			])) {
+				return $this->sendError(1);
+			}
+
 			$result = User::doLogin($username, $password, $timezone);
 
 			if (!$result->error) {
@@ -119,7 +128,7 @@ class ApiController extends PairApiController {
 			(string)$user->username,
 			(string)$user->getGroup()->name,
 			(string)$user->getLocale()->getLanguage()->englishName,
-			$user->tzName ? (string)$user->tzName : null,
+			$this->session?->timezoneName,
 			(bool)$user->enabled,
 			$user->email ? (string)$user->email : null
 		));

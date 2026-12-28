@@ -60,6 +60,34 @@ final class InstalledPagesTest extends TestCase {
 		}
 	}
 
+	/** Only development installations should advertise the generator and its CLI command. */
+	public function testWelcome(): void {
+		foreach ([true, false] as $development) {
+			$state = new UserWelcomePageState('Test', 'Sample', '5.0.0', $development);
+			ob_start();
+			require dirname(__DIR__, 2) . '/modules/user/layouts/welcome.php';
+			$html = ob_get_clean();
+			$this->assertStringContainsString('href="user/profileEdit"', $html);
+			$this->assertStringContainsString('href="selftest"', $html);
+			$this->assertSame($development, str_contains($html, 'href="crafter"'));
+			$this->assertSame($development, str_contains($html, 'vendor/bin/pair make:module orders'));
+		}
+	}
+
+	/** Build both forms with the live Pair field and rule bindings. */
+	public function testCreationForms(): void {
+		$router = Router::getInstance();
+		$module = $router->module;
+		try {
+			$router->module = 'users';
+			$controller = new UsersController();
+			$this->assertInstanceOf(PageResponse::class, $controller->userNewAction());
+			$this->assertInstanceOf(PageResponse::class, $controller->groupNewAction());
+		} finally {
+			$router->module = $module;
+		}
+	}
+
 	/** A real DateTime last-login value must become a renderable list-state string. */
 	public function testUsersPage(): void {
 		$app = Application::getInstance();

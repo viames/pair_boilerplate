@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ['4.*']
+    tags: ['5.*']
   pull_request:
     branches: [main]
 
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: viames/pair
-          ref: main
+          ref: 5.0.0-alpha.2
           path: pair
       - uses: shivammathur/setup-php@v2
         with:
@@ -49,10 +49,16 @@ jobs:
       - name: Validate starter metadata
         run: composer validate --no-check-lock --strict
         working-directory: starter
+      - name: Check published dependencies and Pair 5 compatibility
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          composer run upgrade:check
+          composer test
+        working-directory: starter
       - name: Install framework test dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
         working-directory: pair
-      - name: Verify stable create-project and application entrypoints
+      - name: Verify Pair 5 create-project and application entrypoints
         run: php tests/install.php
         working-directory: starter
         env:

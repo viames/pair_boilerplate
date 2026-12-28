@@ -27,6 +27,9 @@ class Installer {
 	 */
 	private array $notifications = [];
 
+	/** Available only during the request that created the administrator. */
+	private ?string $adminPassword = null;
+
 	/**
 	 * List of installer errors.
 	 */
@@ -517,10 +520,10 @@ class Installer {
 		// Use the current Pair password policy for the generated administrator credential.
 		$hash = \Pair\Models\User::getHashedPasswordWithSalt($password);
 
-		// assemble the query
+		// Use the same default locale as the guest login page.
 		$query =
 			'INSERT INTO `users` (`group_id`, `locale_id`, `username`, `hash`, `name`, `surname`, `email`, `super`, `enabled`, `last_login`, `faults`, `pw_reset`)
-			VALUES (1, 82, ?, ?, ?, ?, ?, 1, 1, NULL, 0, NULL)';
+			VALUES (1, (SELECT id FROM locales WHERE app_default = 1), ?, ?, ?, ?, ?, 1, 1, NULL, 0, NULL)';
 
 		// query parameters
 		$params = [$v['email'], $hash, $v['name'], $v['surname'], $v['email']];
@@ -531,7 +534,7 @@ class Installer {
 			if (!$sth->execute($params)) {
 				throw new \PDOException($sth->errorInfo()[2]);
 			}
-			$this->addNotification('Created a new user. Please keep note.' . "\n" . 'Username: ' . $v['email'] . "\n" . 'Password: ' . $password);
+			$this->adminPassword = $password;
 		} catch (Exception $e) {
 			$this->addError('User creation failed: ' . $e->getMessage());
 		}
@@ -546,7 +549,7 @@ class Installer {
 		if (count($this->notifications)) {
 
 			foreach ($this->notifications as $p) {
-				?><div class="installer-alert installer-alert-info" role="alert"><span class="installer-alert-icon">i</span><span><?php print nl2br($this->escape((string)$p)) ?></span></div><?php
+				?><div class="entry-note"><span><?php print nl2br($this->escape((string)$p)) ?></span></div><?php
 			}
 
 		}
@@ -561,7 +564,7 @@ class Installer {
 		if (count($this->errors)) {
 
 			foreach ($this->errors as $p) {
-				?><div class="installer-alert installer-alert-danger" role="alert"><span class="installer-alert-icon">!</span><span><?php print nl2br($this->escape((string)$p)) ?></span></div><?php
+				?><div class="entry-error" role="alert" tabindex="-1"><span><?php print nl2br($this->escape((string)$p)) ?></span></div><?php
 			}
 
 		}
@@ -569,639 +572,159 @@ class Installer {
 	}
 
 	/**
-	 * Render the shared HTML head and installer visual system.
+	 * Start the first-run page using only local assets, including under a project subdirectory.
 	 */
-	private function printHtmlHead(): void {
+	private function printHeader(string $title): void {
 
-?><head>
+		$version = \Composer\InstalledVersions::getPrettyVersion('viames/pair');
+		// The installer directory has already been removed when printing the confirmation.
+		$revision = max(filemtime($this->rootFolder . '/public/css/entry.css'), filemtime($this->rootFolder . '/public/js/entry.js'));
+
+?><!DOCTYPE html>
+<html lang="en">
+	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-		<title>Pair sample installer</title>
-	    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
-	    <style>
-			:root {
-				--installer-ink: #143836;
-				--installer-muted: #687976;
-				--installer-line: #d7e4de;
-				--installer-paper: #ffffff;
-				--installer-soft: #f4f7f2;
-				--installer-tint: #e8f5f1;
-				--installer-accent: #0e8f77;
-				--installer-accent-strong: #08715f;
-				--installer-warm: #f0a64f;
-				--installer-warm-soft: #fff4df;
-				--installer-danger: #b42318;
-				--installer-shadow: 0 22px 60px rgba(30, 50, 44, .14);
-			}
-
-			body {
-				min-height: 100vh;
-				background:
-					linear-gradient(135deg, rgba(14, 143, 119, .13) 0%, rgba(240, 166, 79, .14) 100%),
-					var(--installer-soft);
-				color: var(--installer-ink);
-				font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-			}
-
-			.installer-shell {
-				width: min(1080px, calc(100% - 32px));
-				margin: 0 auto;
-				padding: 28px 0 24px;
-			}
-
-			.installer-topbar,
-			.installer-footer {
-				display: flex;
-				align-items: center;
-				justify-content: space-between;
-				gap: 16px;
-			}
-
-			.installer-topbar {
-				margin-bottom: 18px;
-			}
-
-			.installer-brand {
-				display: flex;
-				align-items: center;
-				gap: 12px;
-				color: var(--installer-ink);
-				font-size: 17px;
-				font-weight: 700;
-			}
-
-			.installer-brand img {
-				width: 64px;
-				height: 36px;
-				object-fit: contain;
-				padding: 6px 8px;
-				border: 1px solid rgba(255, 255, 255, .50);
-				border-radius: 8px;
-				background: linear-gradient(135deg, var(--installer-ink), var(--installer-accent));
-				box-shadow: 0 10px 24px rgba(20, 56, 54, .16);
-			}
-
-			.installer-badge {
-				display: inline-flex;
-				align-items: center;
-				min-height: 32px;
-				padding: 6px 12px;
-				border: 1px solid rgba(8, 113, 95, .16);
-				border-radius: 8px;
-				background: rgba(255, 255, 255, .72);
-				color: var(--installer-accent-strong);
-				font-size: 13px;
-				font-weight: 700;
-				box-shadow: 0 8px 22px rgba(30, 50, 44, .07);
-			}
-
-			.installer-grid {
-				display: grid;
-				grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
-				gap: 18px;
-				align-items: start;
-			}
-
-			.installer-aside,
-			.installer-panel,
-			.installer-success {
-				border: 1px solid rgba(23, 61, 58, .10);
-				border-radius: 8px;
-				background: rgba(255, 255, 255, .96);
-				box-shadow: var(--installer-shadow);
-			}
-
-			.installer-aside {
-				display: flex;
-				flex-direction: column;
-				justify-content: space-between;
-				overflow: hidden;
-				padding: 24px;
-				position: sticky;
-				top: 24px;
-				color: var(--installer-ink);
-			}
-
-			.installer-aside::before,
-			.installer-panel::before,
-			.installer-success::before {
-				content: "";
-				display: block;
-				height: 4px;
-				margin: -24px -24px 22px;
-				background: linear-gradient(90deg, var(--installer-accent), var(--installer-warm));
-			}
-
-			.installer-panel::before {
-				margin: -28px -28px 24px;
-			}
-
-			.installer-success::before {
-				margin: -30px -30px 28px;
-			}
-
-			.installer-aside h1,
-			.installer-aside h2 {
-				margin: 0 0 12px;
-				font-size: 30px;
-				line-height: 1.12;
-				letter-spacing: 0;
-			}
-
-			.installer-aside p {
-				margin-bottom: 0;
-				color: var(--installer-muted);
-				font-size: 15px;
-				line-height: 1.5;
-			}
-
-			.installer-steps {
-				margin: 22px 0 18px;
-			}
-
-			.installer-step {
-				display: flex;
-				gap: 12px;
-				padding: 13px 0;
-				border-top: 1px solid var(--installer-line);
-			}
-
-			.installer-step-index {
-				flex: 0 0 32px;
-				width: 32px;
-				height: 32px;
-				display: inline-flex;
-				align-items: center;
-				justify-content: center;
-				border-radius: 8px;
-				background: var(--installer-tint);
-				color: var(--installer-accent-strong);
-				font-weight: 700;
-			}
-
-			.installer-step strong {
-				display: block;
-				color: var(--installer-ink);
-			}
-
-			.installer-step span {
-				display: block;
-				color: var(--installer-muted);
-				font-size: 14px;
-			}
-
-			.installer-requirements {
-				display: grid;
-				gap: 8px;
-				margin: 0;
-				padding: 18px 0 0;
-				border-top: 1px solid var(--installer-line);
-				list-style: none;
-			}
-
-			.installer-requirements li {
-				display: flex;
-				align-items: center;
-				gap: 8px;
-				color: var(--installer-muted);
-				font-size: 14px;
-			}
-
-			.installer-check {
-				width: 18px;
-				height: 18px;
-				display: inline-flex;
-				align-items: center;
-				justify-content: center;
-				border-radius: 50%;
-				background: var(--installer-warm);
-				color: #372307;
-				font-size: 12px;
-				font-weight: 900;
-			}
-
-			.installer-panel {
-				overflow: hidden;
-				padding: 28px;
-			}
-
-			.installer-section {
-				padding: 0 0 22px;
-				margin-bottom: 22px;
-				border-bottom: 1px solid var(--installer-line);
-			}
-
-			.installer-section:last-of-type {
-				border-bottom: 0;
-				margin-bottom: 0;
-			}
-
-			.installer-section-title {
-				display: flex;
-				align-items: flex-start;
-				gap: 12px;
-				margin-bottom: 16px;
-			}
-
-			.installer-section-title h2 {
-				margin: 0;
-				font-size: 19px;
-				letter-spacing: 0;
-			}
-
-			.installer-section-title p {
-				margin: 2px 0 0;
-				color: var(--installer-muted);
-				font-size: 14px;
-			}
-
-			.installer-section-icon {
-				width: 34px;
-				height: 34px;
-				display: inline-flex;
-				align-items: center;
-				justify-content: center;
-				border-radius: 8px;
-				background: var(--installer-tint);
-				border: 1px solid rgba(8, 113, 95, .08);
-				color: var(--installer-accent-strong);
-				font-weight: 800;
-			}
-
-			.installer-panel label {
-				color: var(--installer-ink);
-				font-size: 14px;
-				font-weight: 700;
-			}
-
-			.installer-panel .form-control {
-				height: 46px;
-				border-color: #cfded9;
-				border-radius: 8px;
-				background: #fbfdfc;
-				color: var(--installer-ink);
-				transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
-			}
-
-			.installer-panel .form-control:focus {
-				border-color: var(--installer-accent);
-				background: #fff;
-				box-shadow: 0 0 0 .2rem rgba(24, 160, 133, .16);
-			}
-
-			.installer-help {
-				color: var(--installer-muted);
-				font-size: 13px;
-			}
-
-			.installer-alert {
-				display: flex;
-				gap: 10px;
-				align-items: flex-start;
-				padding: 12px 14px;
-				margin-bottom: 14px;
-				border: 1px solid transparent;
-				border-radius: 8px;
-				font-size: 14px;
-			}
-
-			.installer-alert-info {
-				border-color: rgba(14, 143, 119, .24);
-				background: rgba(14, 143, 119, .09);
-				color: var(--installer-accent-strong);
-			}
-
-			.installer-alert-danger {
-				border-color: rgba(180, 35, 24, .24);
-				background: rgba(180, 35, 24, .08);
-				color: var(--installer-danger);
-			}
-
-			.installer-alert-icon {
-				flex: 0 0 22px;
-				width: 22px;
-				height: 22px;
-				display: inline-flex;
-				align-items: center;
-				justify-content: center;
-				border-radius: 50%;
-				background: currentColor;
-				color: #fff;
-				font-size: 13px;
-				font-weight: 800;
-			}
-
-			.installer-submit {
-				height: 50px;
-				border: 0;
-				border-radius: 8px;
-				background: linear-gradient(135deg, var(--installer-accent-strong), var(--installer-accent));
-				box-shadow: 0 12px 24px rgba(8, 113, 95, .24);
-				font-weight: 800;
-				letter-spacing: 0;
-			}
-
-			.installer-submit:hover,
-			.installer-submit:focus {
-				background: linear-gradient(135deg, #075f50, #0b806b);
-				box-shadow: 0 14px 28px rgba(8, 113, 95, .28);
-			}
-
-			.installer-footer {
-				margin-top: 22px;
-				color: var(--installer-muted);
-				font-size: 14px;
-			}
-
-			.installer-footer a {
-				color: var(--installer-accent-strong);
-				font-weight: 700;
-			}
-
-			.installer-footer-links {
-				display: flex;
-				gap: 12px;
-				margin: 0;
-				padding: 0;
-				list-style: none;
-			}
-
-			.installer-success {
-				overflow: hidden;
-				padding: 30px;
-			}
-
-			.installer-success h1 {
-				margin: 0 0 12px;
-				font-size: 30px;
-				letter-spacing: 0;
-			}
-
-			.installer-login-link {
-				display: inline-flex;
-				margin-top: 12px;
-				padding: 10px 14px;
-				border-radius: 8px;
-				background: var(--installer-tint);
-				color: var(--installer-accent-strong);
-				font-weight: 800;
-			}
-
-			@media (max-width: 900px) {
-				.installer-grid {
-					grid-template-columns: 1fr;
-				}
-
-				.installer-aside h1,
-				.installer-aside h2 {
-					font-size: 27px;
-				}
-
-				.installer-aside {
-					position: static;
-				}
-			}
-
-			@media (max-width: 640px) {
-				.installer-shell {
-					width: min(100% - 20px, 1120px);
-					padding: 18px 0;
-				}
-
-				.installer-topbar,
-				.installer-footer {
-					align-items: flex-start;
-					flex-direction: column;
-				}
-
-				.installer-panel,
-				.installer-aside,
-				.installer-success {
-					padding: 20px;
-				}
-			}
-		</style>
-	</head><?php
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="robots" content="noindex, nofollow">
+		<meta name="theme-color" content="#020529">
+		<title><?php print $this->escape($title) ?> · Pair</title>
+		<link rel="icon" href="<?php print $this->escape($this->url('images/pair-logo.png')) ?>">
+		<link rel="stylesheet" href="<?php print $this->escape($this->url('css/entry.css')) ?>?<?php print $revision ?>">
+		<script defer src="<?php print $this->escape($this->url('js/entry.js')) ?>?<?php print $revision ?>"></script>
+	</head>
+	<body class="entry">
+		<header class="entry-cover">
+			<img class="entry-logo" src="<?php print $this->escape($this->url('images/pair-logo.png')) ?>" width="108" height="60" alt="Pair">
+			<nav class="entry-links" aria-label="Pair resources">
+				<a href="https://github.com/viames/pair/releases/tag/<?php print rawurlencode((string)$version) ?>">Pair <?php print $this->escape((string)$version) ?></a>
+				<a href="https://github.com/viames/pair/wiki" target="_blank" rel="noopener noreferrer">Documentation <span aria-hidden="true">↗</span></a>
+			</nav>
+		</header>
+<?php
 
 	}
 
 	/**
-	 * Render the shared installer footer and scripts.
+	 * Show credentials separately from diagnostics, including when installer cleanup fails.
 	 */
-	private function printFooterAndScripts(): void {
+	private function printCredentials(): void {
+
+		$email = $this->getPostVars()['email'];
 
 ?>
-	      <footer class="installer-footer">
-	        <p class="mb-0"><a href="https://github.com/viames/pair_boilerplate">Pair boilerplate</a> powered by <a href="https://github.com/viames/Pair">Pair</a></p>
-	        <ul class="installer-footer-links">
-	          <li><a href="https://github.com/viames/pair_boilerplate/issues">Issues</a></li>
-	          <li><a href="https://github.com/viames/pair_boilerplate/wiki">Wiki</a></li>
-	          <li><a href="https://github.com/viames/pair_boilerplate/releases">Releases</a></li>
-	        </ul>
-	      </footer>
-	    </div>
-	   	<script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q" crossorigin="anonymous"></script>
-		<script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/pwstrength-bootstrap/2.1.1/pwstrength-bootstrap.min.js"></script>
-	    <script defer src="https://use.fontawesome.com/releases/v5.0.4/js/all.js"></script>
+			<p>Save this password before leaving. You’ll need it to sign in, then you can change it in your profile.</p>
+			<dl class="entry-account">
+				<div><dt>Administrator</dt><dd><?php print $this->escape($email) ?></dd></div>
+				<div>
+					<dt>Generated password</dt>
+					<dd class="entry-copy">
+						<code id="credential" data-credential><?php print $this->escape($this->adminPassword) ?></code>
+						<button type="button" class="entry-tool" data-copy="credential" data-done="Copied" data-failed="Select and copy" aria-live="polite" hidden>Copy</button>
+					</dd>
+				</div>
+			</dl>
+<?php
+
+	}
+
+	/**
+	 * Render the configuration form without reflecting a submitted database password.
+	 */
+	public function printSetupPage() {
+
+		$v = $this->getPostVars();
+		$this->printHeader('Create your app');
+
+?>
+		<main class="entry-body">
+			<h1>Create your app</h1>
+			<p>Configure the first database connection and administrator account.</p>
+			<?php $this->printErrors() ?>
+			<?php $this->printNotifications() ?>
+			<?php if (null !== $this->adminPassword) {
+				$this->printCredentials();
+			} else { ?>
+			<form class="entry-form" action="<?php print $this->escape($this->url()) ?>" method="post">
+				<input type="hidden" name="csrfToken" value="<?php print $this->escape($this->csrfToken()) ?>">
+				<div class="entry-field">
+					<label for="productName">Application name</label>
+					<input type="text" name="productName" id="productName" value="<?php print $this->escape($v['productName']) ?>" autocomplete="organization" required>
+				</div>
+				<fieldset>
+					<legend>Database</legend>
+					<p id="db-help">Use a new or empty database on MySQL 8.0 or later.</p>
+					<div class="entry-grid">
+						<div class="entry-field">
+							<label for="dbHost">Host</label>
+							<input type="text" name="dbHost" id="dbHost" value="<?php print $this->escape($v['dbHost'] ?: 'localhost') ?>" autocomplete="off" spellcheck="false" required>
+						</div>
+						<div class="entry-field">
+							<label for="dbName">Database name</label>
+							<input type="text" name="dbName" id="dbName" value="<?php print $this->escape($v['dbName']) ?>" pattern="[A-Za-z0-9_]{1,64}" maxlength="64" title="Use only letters, numbers and underscores." aria-describedby="db-help" autocomplete="off" spellcheck="false" required>
+						</div>
+						<div class="entry-field">
+							<label for="dbUser">Username</label>
+							<input type="text" name="dbUser" id="dbUser" value="<?php print $this->escape($v['dbUser']) ?>" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+						</div>
+						<div class="entry-field">
+							<label for="dbPass">Password <span>(optional)</span></label>
+							<div class="entry-password">
+								<input type="password" name="dbPass" id="dbPass" autocomplete="current-password">
+								<button type="button" class="entry-tool" aria-controls="dbPass" data-reveal data-hide="Hide" hidden>Show</button>
+							</div>
+						</div>
+					</div>
+				</fieldset>
+				<fieldset>
+					<legend>Administrator</legend>
+					<p id="account-help">You’ll sign in with this email and a generated password.</p>
+					<div class="entry-grid">
+						<div class="entry-field">
+							<label for="name">First name</label>
+							<input type="text" name="name" id="name" value="<?php print $this->escape($v['name']) ?>" autocomplete="given-name" required>
+						</div>
+						<div class="entry-field">
+							<label for="surname">Last name</label>
+							<input type="text" name="surname" id="surname" value="<?php print $this->escape($v['surname']) ?>" autocomplete="family-name" required>
+						</div>
+						<div class="entry-field entry-wide">
+							<label for="email">Email</label>
+							<input type="email" name="email" id="email" value="<?php print $this->escape($v['email']) ?>" aria-describedby="account-help" autocomplete="email" required>
+						</div>
+					</div>
+				</fieldset>
+				<button class="entry-primary" type="submit">Install application <span aria-hidden="true">→</span></button>
+			</form>
+			<?php } ?>
+		</main>
 	</body>
 </html><?php
 
 	}
 
 	/**
-	 * Render the initial installer form.
-	 */
-	public function printSetupPage() {
-
-		$v = $this->getPostVars();
-
-?><!DOCTYPE html>
-<html lang="en">
-	<?php $this->printHtmlHead() ?>
-	<body>
-	    <div class="installer-shell">
-	      <header class="installer-topbar">
-	        <div class="installer-brand">
-	          <img src="<?php print $this->escape($this->url('images/pair-logo.png')) ?>" alt="Pair logo">
-	          <span>Pair Boilerplate</span>
-	        </div>
-	        <span class="installer-badge">Pair 4 setup</span>
-	      </header>
-
-	      <div class="installer-grid">
-	        <aside class="installer-aside">
-	          <div>
-	            <h1>Project setup</h1>
-	            <p>Configure the first database connection and administrator account for this Pair application.</p>
-	            <div class="installer-steps" aria-label="Installer steps">
-	              <div class="installer-step">
-	                <span class="installer-step-index">1</span>
-	                <div><strong>System check</strong><span>PHP, extensions and SQL files</span></div>
-	              </div>
-	              <div class="installer-step">
-	                <span class="installer-step-index">2</span>
-	                <div><strong>Database</strong><span>Schema, seed data and Pair migrations</span></div>
-	              </div>
-	              <div class="installer-step">
-	                <span class="installer-step-index">3</span>
-	                <div><strong>Administrator</strong><span>First user and generated credentials</span></div>
-	              </div>
-	            </div>
-	          </div>
-	          <ul class="installer-requirements">
-	            <li><span class="installer-check">✓</span> PHP 8.4.1 or newer</li>
-	            <li><span class="installer-check">✓</span> MySQL 8.0 or newer</li>
-	            <li><span class="installer-check">✓</span> Pair 4 baseline</li>
-	          </ul>
-	        </aside>
-
-	        <main class="installer-panel">
-	          <?php $this->printErrors() ?>
-	          <?php $this->printNotifications() ?>
-	          <form action="<?php print $this->escape($this->url()) ?>" method="post">
-	            <input type="hidden" name="csrfToken" value="<?php print $this->escape($this->csrfToken()) ?>">
-
-	            <section class="installer-section" aria-labelledby="product-section">
-	              <div class="installer-section-title">
-	                <span class="installer-section-icon">1</span>
-	                <div>
-	                  <h2 id="product-section">Product</h2>
-	                  <p>Name and environment defaults written to the generated .env file.</p>
-	                </div>
-	              </div>
-	              <div class="form-group mb-0">
-	                <label for="productName">Product name</label>
-	                <input type="text" class="form-control" name="productName" id="productName" value="<?php print $this->escape((string)$v['productName']) ?>" autocomplete="organization" required>
-	                <div class="installer-help mt-2">Use the public application name your users will recognize.</div>
-	              </div>
-	            </section>
-
-	            <section class="installer-section" aria-labelledby="database-section">
-	              <div class="installer-section-title">
-	                <span class="installer-section-icon">2</span>
-	                <div>
-	                  <h2 id="database-section">Database</h2>
-	                  <p>The installer creates the database when it does not already exist.</p>
-	                </div>
-	              </div>
-	              <div class="row">
-	                <div class="col-md-6 mb-3">
-	                  <label for="dbHost">Host</label>
-	                  <input type="text" class="form-control" name="dbHost" id="dbHost" value="<?php print $this->escape((string)$v['dbHost']) ?>" autocomplete="off" required>
-	                  <div class="installer-help mt-2">Hostname or IP address.</div>
-	                </div>
-	                <div class="col-md-6 mb-3">
-	                  <label for="dbName">Database name</label>
-	                  <input type="text" class="form-control" name="dbName" id="dbName" value="<?php print $this->escape((string)$v['dbName']) ?>" autocomplete="off" required>
-	                  <div class="installer-help mt-2">Letters, numbers and underscores only.</div>
-	                </div>
-	              </div>
-	              <div class="row mb-n3">
-	                <div class="col-md-6 mb-3">
-	                  <label for="dbUser">User</label>
-	                  <input type="text" class="form-control" name="dbUser" id="dbUser" value="<?php print $this->escape((string)$v['dbUser']) ?>" autocomplete="username" required>
-	                </div>
-	                <div class="col-md-6 mb-3">
-	                  <label for="dbPass">Password</label>
-	                  <input type="password" class="form-control" name="dbPass" id="dbPass" value="<?php print $this->escape((string)$v['dbPass']) ?>" autocomplete="current-password">
-	                </div>
-	              </div>
-	            </section>
-
-	            <section class="installer-section" aria-labelledby="admin-section">
-	              <div class="installer-section-title">
-	                <span class="installer-section-icon">3</span>
-	                <div>
-	                  <h2 id="admin-section">Administrator account</h2>
-	                  <p>The first administrator receives a generated temporary password.</p>
-	                </div>
-	              </div>
-	              <div class="row">
-	                <div class="col-md-6 mb-3">
-	                  <label for="name">Name</label>
-	                  <input type="text" class="form-control" name="name" id="name" value="<?php print $this->escape((string)$v['name']) ?>" autocomplete="given-name" required>
-	                </div>
-	                <div class="col-md-6 mb-3">
-	                  <label for="surname">Surname</label>
-	                  <input type="text" class="form-control" name="surname" id="surname" value="<?php print $this->escape((string)$v['surname']) ?>" autocomplete="family-name" required>
-	                </div>
-	              </div>
-	              <div class="form-group mb-0">
-	                <label for="email">Email</label>
-	                <input type="email" class="form-control" name="email" id="email" value="<?php print $this->escape((string)$v['email']) ?>" autocomplete="email" required>
-	                <div class="installer-help mt-2">This email is used as the administrator username.</div>
-	              </div>
-	            </section>
-
-	            <button class="btn btn-primary btn-block installer-submit" type="submit">Apply configuration</button>
-	          </form>
-	        </main>
-	      </div>
-
-	      <?php $this->printFooterAndScripts() ?><?php
-
-	}
-
-	/**
-	 * Render the installation completion page.
+	 * Show the generated credentials only in the response that completes installation.
 	 */
 	public function printFinalPage() {
 
 		$v = $this->getPostVars();
+		$this->printHeader('Installation complete');
 
-?><!DOCTYPE html>
-<html lang="en">
-	<?php $this->printHtmlHead() ?>
-	<body>
-	    <div class="installer-shell">
-	      <header class="installer-topbar">
-	        <div class="installer-brand">
-	          <img src="<?php print $this->escape($this->url('images/pair-logo.png')) ?>" alt="Pair logo">
-	          <span>Pair Boilerplate</span>
-	        </div>
-	        <span class="installer-badge">Configuration complete</span>
-	      </header>
-
-	      <div class="installer-grid">
-	        <aside class="installer-aside">
-	          <div>
-	            <h2>Installation completed</h2>
-	            <p>The baseline schema, seed data and first administrator account are ready.</p>
-	            <div class="installer-steps" aria-label="Completed installer steps">
-	              <div class="installer-step">
-	                <span class="installer-step-index">✓</span>
-	                <div><strong>Configuration saved</strong><span>.env has been written</span></div>
-	              </div>
-	              <div class="installer-step">
-	                <span class="installer-step-index">✓</span>
-	                <div><strong>Database initialized</strong><span>Pair 4 baseline applied</span></div>
-	              </div>
-	              <div class="installer-step">
-	                <span class="installer-step-index">✓</span>
-	                <div><strong>Installer removed</strong><span>The application can now start</span></div>
-	              </div>
-	            </div>
-	          </div>
-	          <ul class="installer-requirements">
-	            <li><span class="installer-check">✓</span> Keep the generated password safe</li>
-	            <li><span class="installer-check">✓</span> Log in and change it after first access</li>
-	          </ul>
-	        </aside>
-
-	        <main class="installer-success">
-	          <?php $this->printErrors() ?>
-	          <?php $this->printNotifications() ?>
-	          <h1><?php print $this->escape((string)$v['productName']) ?> is ready.</h1>
-	          <p class="mb-0">You can now open the application and log in with the generated administrator credentials.</p>
-	          <a class="installer-login-link" href="<?php print $this->escape($this->url()) ?>"><?php print $this->escape($this->url()) ?></a>
-	        </main>
-	      </div>
-
-	      <?php $this->printFooterAndScripts() ?><?php
+?>
+		<main class="entry-body entry-compact">
+			<h1><?php print $this->escape($v['productName']) ?> is ready.</h1>
+			<?php $this->printCredentials() ?>
+			<a class="entry-primary" href="<?php print $this->escape($this->url()) ?>">Open sign-in page <span aria-hidden="true">→</span></a>
+			<details>
+				<summary>Installation details</summary>
+				<?php $this->printNotifications() ?>
+			</details>
+		</main>
+	</body>
+</html><?php
 
 	}
+
 
 	/**
 	 * Return normalized installer POST variables.
@@ -1367,6 +890,8 @@ MYSQLDUMP_PATH=';
 }
 
 $installer = new Installer();
+// The response may contain a one-time generated credential.
+header('Cache-Control: no-store');
 
 $installer->checkFoldersErrors();
 $installer->checkApacheErrors();

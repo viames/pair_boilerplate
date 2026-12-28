@@ -7,11 +7,11 @@
     --danger-color: #dc3545;
     --light-color: #f8f9fa;
     --dark-color: #343a40;
-    --menu-item-color: #4a505d;
-    --menu-item-background-color: rgba(0, 0, 0, 0.1);
-    --menu-item-hover-color: rgba(0, 0, 0, 0.2);
-    --menu-item-hover-background-color: #afcbf0;
-    --menu-heading-color: #4a505d;
+    --menu-item-color: #253453;
+    --menu-item-background-color: #e6edff;
+    --menu-item-hover-color: #113cb9;
+    --menu-item-hover-background-color: #f2f5fc;
+    --menu-heading-color: #566683;
 }
 
 .colorSample {
@@ -22,42 +22,60 @@
     width: 10px;
 }
 
-.nav {
-    display: block;
+.admin-sidebar {
+    flex: 0 0 15rem;
+    width: 15rem;
 }
 
-.nav li {
-    background-color: var(--menu-item-background-color);
-    line-height: 30px;
-    padding: 9px 21px;
+.admin-menu {
+    flex-direction: column;
+    font-size: .9375rem;
 }
 
-.nav .nav-heading {
+.admin-menu .nav-heading {
     color: var(--menu-heading-color);
-    font-size: 14px;
-    font-weight: 400;
-    line-height: 30px;
-    padding: 9px 21px;
+    font-size: .75rem;
+    font-weight: 650;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 1.25rem 1rem .5rem;
 }
 
-.nav li:not(.nav-heading):hover {
+.admin-menu a {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-height: 2.75rem;
+    padding: .5rem 1rem;
+    border-radius: .5rem;
+    color: var(--menu-item-color);
+    text-decoration: none;
+    transition: color .16s ease, background-color .16s ease;
+}
+
+.admin-menu i {
+    font-size: .9375rem;
+    color: var(--menu-heading-color);
+}
+
+.admin-menu a:hover {
+    color: var(--menu-item-hover-color);
     background-color: var(--menu-item-hover-background-color);
 }
 
-.nav li a {
-    color: var(--menu-item-color);
-    font-size: 14px;
-    font-weight: 400;
-    text-decoration: none;
-}
-
-.nav li a:hover {
+.admin-menu a[aria-current="page"] {
     color: var(--menu-item-hover-color);
+    font-weight: 600;
+    background: var(--menu-item-background-color);
+    box-shadow: inset 3px 0 currentColor;
 }
 
-.nav li .fa {
-    font-size: 0.75em;
-    opacity: 0.5;
+.admin-menu a[aria-current="page"] i {
+    color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-menu a, #sidebar-wrapper { transition: none; }
 }
 
 #log {
@@ -236,8 +254,13 @@
   margin: 1rem 0;
 }
 
+/* Restore the native checked state for Pair controls styled by Bootstrap. */
 input[type='checkbox'].form-control {
-    width: auto;
+    appearance: auto;
+    width: 1.125rem;
+    height: 1.125rem;
+    padding: 0;
+    accent-color: var(--menu-item-hover-color);
 }
 
 .list-filter {

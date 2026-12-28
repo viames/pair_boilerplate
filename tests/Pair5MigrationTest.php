@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\TestCase;
 
-final class Pair4MigrationTest extends TestCase {
+final class Pair5MigrationTest extends TestCase {
 
 	/**
 	 * Return the project root used by repository-level migration checks.
@@ -15,10 +15,25 @@ final class Pair4MigrationTest extends TestCase {
 
 	}
 
+	/** Verify the installed web edition and the files required on case-sensitive servers. */
+	public function testFullEdition(): void {
+
+		$root = $this->projectRoot();
+		$this->assertSame(5, (int)Composer\InstalledVersions::getVersion('viames/pair'));
+		$this->assertFalse(Composer\InstalledVersions::isInstalled('viames/pair-api'));
+		$this->assertTrue(class_exists(Pair\Html\Form::class));
+		$this->assertContains('basic', scandir($root . '/templates'));
+
+		foreach (['pair.css', 'PairLogBar.js'] as $file) {
+			$this->assertFileEquals($root . '/vendor/viames/pair/assets/' . $file, $root . '/public/assets/' . $file);
+		}
+
+	}
+
 	/**
-	 * Verify that shared Pair 4 migration helpers are available through Composer autoload.
+	 * Verify that shared Pair 5 migration helpers are available through Composer autoload.
 	 */
-	public function testSharedPair4HelpersAreAutoloadable(): void {
+	public function testSharedPair5HelpersAreAutoloadable(): void {
 
 		$this->assertTrue(class_exists(BoilerplateController::class));
 		$this->assertTrue(class_exists(BoilerplateLayout::class));
@@ -26,7 +41,7 @@ final class Pair4MigrationTest extends TestCase {
 	}
 
 	/**
-	 * Verify that the boilerplate selects the Pair v4 renderer matching its Bootstrap template.
+	 * Verify that the boilerplate selects the Pair 5 renderer matching its Bootstrap template.
 	 */
 	public function testAssetsSelectBootstrapRenderer(): void {
 
@@ -37,7 +52,7 @@ final class Pair4MigrationTest extends TestCase {
 	}
 
 	/**
-	 * Verify that application code no longer depends on the deprecated Pair v4 MVC bridge.
+	 * Verify that application code no longer depends on the removed legacy MVC bridge.
 	 */
 	public function testApplicationCodeAvoidsDeprecatedPairMvcBridge(): void {
 
@@ -59,7 +74,7 @@ final class Pair4MigrationTest extends TestCase {
 	}
 
 	/**
-	 * Verify that application code uses the current Pair v4 CSS asset signature.
+	 * Verify that application code uses the current Pair 5 CSS asset signature.
 	 */
 	public function testApplicationCodeUsesCurrentLoadCssSignature(): void {
 
@@ -72,7 +87,7 @@ final class Pair4MigrationTest extends TestCase {
 	}
 
 	/**
-	 * Verify that application code uses current Pair 4 package and extension names.
+	 * Verify that application code uses current Pair 5 package and extension names.
 	 */
 	public function testApplicationCodeUsesCurrentPackageAndExtensionNames(): void {
 
@@ -154,7 +169,7 @@ final class Pair4MigrationTest extends TestCase {
 	}
 
 	/**
-	 * Verify that the installer schema reflects the Pair 4 alpha migration baseline.
+	 * Verify that the installer schema reflects the Pair migration baseline.
 	 */
 	public function testInstallerSchemaUsesCurrentPairBaseline(): void {
 
@@ -166,11 +181,13 @@ final class Pair4MigrationTest extends TestCase {
 		$this->assertStringContainsString('CREATE TABLE IF NOT EXISTS `api_tokens`', $schema);
 		$this->assertStringContainsString('`device_hash` varchar(64)', $schema);
 		$this->assertStringContainsString('`password_version_hash` char(64)', $schema);
+		$this->assertStringContainsString('`super_only` tinyint(1)', $schema);
+		$this->assertStringNotContainsString('`admin_only`', $schema);
 
 	}
 
 	/**
-	 * Verify that installer runtime checks match the current Pair 4 package requirements.
+	 * Verify that installer runtime checks match the current Pair 5 package requirements.
 	 */
 	public function testInstallerChecksCurrentPairRuntimeRequirements(): void {
 
@@ -262,7 +279,7 @@ final class Pair4MigrationTest extends TestCase {
 	}
 
 	/**
-	 * Verify that application controllers use Pair 4 immutable input instead of the legacy Post helper.
+	 * Verify that application controllers use Pair 5 immutable input instead of the legacy Post helper.
 	 */
 	public function testControllersDoNotUseLegacyPostHelper(): void {
 
@@ -276,7 +293,7 @@ final class Pair4MigrationTest extends TestCase {
 	}
 
 	/**
-	 * Verify that API controllers use explicit Pair 4 responses instead of direct output termination.
+	 * Verify that API controllers use explicit Pair 5 responses instead of direct output termination.
 	 */
 	public function testApiControllersDoNotEmitDirectResponses(): void {
 
@@ -291,7 +308,7 @@ final class Pair4MigrationTest extends TestCase {
 	}
 
 	/**
-	 * Verify that stable API payloads are represented as Pair 4 read models.
+	 * Verify that stable API payloads are represented as Pair 5 read models.
 	 */
 	public function testApiPayloadsUseReadModels(): void {
 
@@ -305,9 +322,9 @@ final class Pair4MigrationTest extends TestCase {
 	}
 
 	/**
-	 * Verify that generated modules are emitted with Pair 4 input contracts.
+	 * Verify that generated modules are emitted with Pair 5 input contracts.
 	 */
-	public function testCrafterGeneratorUsesPair4InputContracts(): void {
+	public function testCrafterGeneratorUsesPair5InputContracts(): void {
 
 		$content = (string)file_get_contents($this->projectRoot() . '/modules/crafter/model.php');
 

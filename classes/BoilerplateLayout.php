@@ -7,7 +7,7 @@ use Pair\Helpers\Translator;
 use Pair\Helpers\Utilities;
 
 /**
- * Shared layout helpers used by Pair v4 explicit page templates.
+ * Shared layout helpers used by Pair 5 explicit page templates.
  */
 final class BoilerplateLayout {
 
