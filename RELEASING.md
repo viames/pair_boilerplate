@@ -16,19 +16,23 @@ template excludes this lock so every new app resolves its own dependencies.
 
 ## Verify candidates before publication
 
-Use a Pair 5 checkout matching the CI reference (currently `5.0.0-alpha.3`).
-Install the framework's dev dependencies and run these checks from the starter.
+In an unconfigured starter checkout, use PHP with `zip` enabled and a
+Composer repository that provides the pinned Pair release. Run these checks
+from the starter root.
 
 ```sh
 composer install
 composer run upgrade:check
 composer test
-PAIR_FRAMEWORK_PATH=/path/to/pair-5 php tests/install.php
+php tests/install.php
 ```
 
-The default framework path is `../pair`. See the framework's
-[installation test guide](https://github.com/viames/pair/tree/5.0.0-alpha.3/tests/Integration/Composer)
-for Composer/zip requirements, offline artifact resolution and diagnostics.
+For a pinned preview, [the installation test](tests/install.php) archives
+the local starter as a temporary `5.0.0-dev` artifact and runs
+`composer create-project --no-dev`. It verifies the resolved Pair version,
+both CLI entrypoints and the first installer page. Composer can use the
+network to resolve dependencies. Only the stable test path delegates to
+the framework checkout selected by `PAIR_FRAMEWORK_PATH`.
 
 For the fresh-database gate, provision an isolated MySQL instance or empty
 `pair_test_...` schema, give a dedicated account grants only on that schema and
@@ -37,11 +41,10 @@ supply `PAIR_INSTALL_DB_HOST`, `PAIR_INSTALL_DB_NAME`, `PAIR_INSTALL_DB_USER` an
 The test refuses populated schemas and cleans only the schema it claimed empty.
 Never pass application credentials. The installer/unit tests do not replace
 manual acceptance of browser login, authorization and the Self test module.
+Set `PAIR_INSTALL_PHPUNIT` to the absolute path of the starter's
+`vendor/bin/phpunit` to run the configured tests in the temporary project.
 
-The installation test labels local archives with candidate versions and uses an
-offline artifact repository. It runs actual `composer create-project` without
-`dev-main`, checks both CLI entrypoints and renders the first installer page.
-Verify the public preview separately after a branch push with
+After the tag is available on Packagist, verify the published starter separately with
 `composer create-project viames/pair_boilerplate my-project 5.0.0-alpha.3`.
 
 ## Stable publication order

@@ -49,8 +49,8 @@ cd my_project_name
 composer show viames/pair
 ```
 
-The version in `create-project` selects the boilerplate release. The last
-command shows the installed framework version. For the stable Pair 4 starter,
+This boilerplate pins `viames/pair` to `5.0.0-alpha.3`. Check the installed
+version with the last command. For the [stable Pair 4 starter](https://github.com/viames/pair_boilerplate/blob/4.0.0/README.md#installation),
 replace `5.0.0-alpha.3` with `"^4.0"`.
 
 Open the new project's URL in your browser.
@@ -77,6 +77,10 @@ The installer, login and welcome screens share [entry.css](public/css/entry.css)
 and [entry.js](public/js/entry.js). They work without a frontend build or a CDN.
 
 ## Apache Configuration
+
+The shipped [public rules](public/.htaccess) use `Order`, `Allow` and `Deny`.
+Apache 2.4 needs `mod_access_compat` for those directives. For an equivalent
+configuration using `Require`, see the [Pair Apache guide](https://github.com/viames/pair/wiki/htaccess).
 
 On Debian/Ubuntu, enable Apache `mod_rewrite` with the distribution command below. On other systems, enable the module through that Apache installation:
 
@@ -149,10 +153,11 @@ and schedule `php migrate-cli.php` against the intended schema.
 
 Application migrations live in `/migrations` and should use the `YYYYMMDD_description.sql` naming convention. Treat migration files as append-only after they have been applied to an environment.
 
-Run the read-only compatibility check before upgrading a Pair 4 application.
+To check a Pair 4 application before replacing its dependencies, run the
+scanner from this Pair 5 checkout and point it at a copy of the old app.
 
 ```shell
-composer run upgrade:check -- --json
+composer run upgrade:check -- --path=/absolute/path/to/pair4-copy --json
 ```
 
 Review the findings alongside the [Pair 5 upgrade guide](https://github.com/viames/pair/blob/5.0.0-alpha.3/UPGRADE_V5.md).
@@ -190,7 +195,9 @@ Generate a module:
 vendor/bin/pair make:module orders
 ```
 
-Generate a CRUD module from a database table:
+Generate a model and read model from an explicit table name and field list.
+Register the resource in your [API controller](https://github.com/viames/pair/wiki/API#automatic-crud-with-crudcontroller).
+Use [Crafter](#crafter-module) to generate a web module from the database.
 
 ```shell
 vendor/bin/pair make:crud order --table=orders --fields=id,customer_id,total_amount
@@ -202,9 +209,10 @@ Verify the distributable installation path before publishing the starter:
 php tests/install.php
 ```
 
-This command uses a sibling Pair 5 checkout (override with `PAIR_FRAMEWORK_PATH`)
-and tests real Composer archives/create-project offline, both CLI entrypoints,
-the initial installer page and the starter unit suite. Supply only disposable
+For this preview, the command archives the local starter and resolves its
+pinned framework through Composer. It checks the generated lock, both CLI
+entrypoints and the first installer page. Run `composer test` separately
+for the starter unit suite. Supply only disposable
 `PAIR_INSTALL_DB_*` credentials for the optional fresh-schema/administrator test.
 See [RELEASING.md](RELEASING.md) for the complete gate and remaining browser checks.
 
