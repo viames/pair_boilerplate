@@ -1,6 +1,6 @@
 # Releasing the Pair 5 starter
 
-The `main` branch requires the full **viames/pair 5.0.0-alpha.3** package.
+The `main` branch requires the full **viames/pair 5.0.0-alpha.4** package.
 Starter **4.0.0** remains the stable Pair 4 release. Tests use local artifact
 versions and never publish packages or tags.
 
@@ -45,7 +45,7 @@ Set `PAIR_INSTALL_PHPUNIT` to the absolute path of the starter's
 `vendor/bin/phpunit` to run the configured tests in the temporary project.
 
 After the tag is available on Packagist, verify the published starter separately with
-`composer create-project viames/pair_boilerplate my-project 5.0.0-alpha.3`.
+`composer create-project viames/pair_boilerplate my-project 5.0.0-alpha.4`.
 
 ## Stable publication order
 

@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: viames/pair
-          ref: 5.0.0-alpha.3
+          ref: 5.0.0-alpha.4
           path: pair
       - uses: shivammathur/setup-php@v2
         with:
@@ -50,7 +50,7 @@ jobs:
         # The preview deliberately pins one exact framework version.
         run: |
           composer validate --no-check-lock --strict --no-check-all
-          php -r 'exit(json_decode(file_get_contents("composer.json"), true)["require"]["viames/pair"] === "5.0.0-alpha.3" ? 0 : 1);'
+          php -r 'exit(json_decode(file_get_contents("composer.json"), true)["require"]["viames/pair"] === "5.0.0-alpha.4" ? 0 : 1);'
         working-directory: starter
       - name: Check published dependencies and Pair 5 compatibility
         run: |
