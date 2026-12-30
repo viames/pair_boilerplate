@@ -1,6 +1,6 @@
 # Releasing the Pair 5 starter
 
-The `main` branch requires the full **viames/pair ^5.0.0-alpha.2@alpha** package.
+The `main` branch requires the full **viames/pair 5.0.0-alpha.3** package.
 Starter **4.0.0** remains the stable Pair 4 release. Tests use local artifact
 versions and never publish packages or tags.
 
@@ -16,7 +16,7 @@ template excludes this lock so every new app resolves its own dependencies.
 
 ## Verify candidates before publication
 
-Use a Pair 5 checkout matching the CI reference (currently `5.0.0-alpha.2`).
+Use a Pair 5 checkout matching the CI reference (currently `5.0.0-alpha.3`).
 Install the framework's dev dependencies and run these checks from the starter.
 
 ```sh
@@ -27,7 +27,7 @@ PAIR_FRAMEWORK_PATH=/path/to/pair-5 php tests/install.php
 ```
 
 The default framework path is `../pair`. See the framework's
-[installation test guide](https://github.com/viames/pair/tree/5.0.0-alpha.2/tests/Integration/Composer)
+[installation test guide](https://github.com/viames/pair/tree/5.0.0-alpha.3/tests/Integration/Composer)
 for Composer/zip requirements, offline artifact resolution and diagnostics.
 
 For the fresh-database gate, provision an isolated MySQL instance or empty
@@ -42,7 +42,7 @@ The installation test labels local archives with candidate versions and uses an
 offline artifact repository. It runs actual `composer create-project` without
 `dev-main`, checks both CLI entrypoints and renders the first installer page.
 Verify the public preview separately after a branch push with
-`composer create-project viames/pair_boilerplate my-project dev-main`.
+`composer create-project viames/pair_boilerplate my-project 5.0.0-alpha.3`.
 
 ## Stable publication order
 

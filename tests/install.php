@@ -5,7 +5,8 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $metadata = json_decode(file_get_contents($root . '/composer.json'), true, flags: JSON_THROW_ON_ERROR);
 $constraint = $metadata['require']['viames/pair'] ?? '';
-if (!preg_match('/^dev-v5-([0-9a-f]{8})$/D', $constraint, $snapshot)) {
+$preview = preg_match('/^5\.\d+\.\d+-(alpha|beta|rc)\.\d+$/D', $constraint);
+if (!$preview && !preg_match('/^dev-v5-([0-9a-f]{8})$/D', $constraint, $snapshot)) {
 	// Stable starters are verified against the framework's offline release fixture.
 	$frameworkRoot = getenv('PAIR_FRAMEWORK_PATH') ?: dirname(__DIR__, 2) . '/pair';
 	$test = $frameworkRoot . '/tests/Integration/Composer/install.php';
@@ -41,8 +42,12 @@ try {
 	$lock = json_decode(file_get_contents($project . '/composer.lock'), true, flags: JSON_THROW_ON_ERROR);
 	$packages = array_column($lock['packages'], null, 'name');
 	$reference = $packages['viames/pair']['source']['reference'] ?? '';
-	if (!str_starts_with($reference, $snapshot[1]) || is_file($project . '/.env')) {
-		throw new RuntimeException('The fresh project must install the pinned Pair snapshot without writing database configuration.');
+	// Verify the exact prerelease tag or the commit pinned by a development snapshot.
+	$matches = $preview
+		? ($packages['viames/pair']['version'] ?? '') === $constraint
+		: str_starts_with($reference, $snapshot[1]);
+	if (!$matches || is_file($project . '/.env')) {
+		throw new RuntimeException('The fresh project must install the pinned Pair version without writing database configuration.');
 	}
 
 	installCommand([PHP_BINARY, 'bin/pair', 'make:module', 'orders'], $project);
@@ -67,7 +72,7 @@ PROBE;
 	if (getenv('PAIR_INSTALL_DB_NAME') !== false) {
 		installCommand([PHP_BINARY, 'tests/install-database.php'], $project);
 	}
-	echo "PASS: create-project, pinned Pair snapshot, both generators and installer.\n";
+	echo "PASS: create-project, pinned Pair version, both generators and installer.\n";
 } finally {
 	$entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
 		RecursiveIteratorIterator::CHILD_FIRST);

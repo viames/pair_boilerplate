@@ -16,10 +16,8 @@ Bundled modules use `Pair\Web\Controller`, `PageResponse` and typed `*PageState`
 
 ## Release status
 
-The main branch uses the Pair 5 development snapshot `419cd414`. The installation command below selects the published alpha.2 starter.
-
-[Pair Boilerplate 5.0.0-alpha.2](https://github.com/viames/pair_boilerplate/releases/tag/5.0.0-alpha.2)
-is a prerelease for the [full Pair 5 framework](https://github.com/viames/pair/releases/tag/5.0.0-alpha.2).
+[Pair Boilerplate 5.0.0-alpha.3](https://github.com/viames/pair_boilerplate/releases/tag/5.0.0-alpha.3)
+is a prerelease for the [full Pair 5 framework](https://github.com/viames/pair/releases/tag/5.0.0-alpha.3).
 Composer installs `viames/pair` for forms, templates, the inspector and Crafter.
 The published **4.0.0** starter remains available for applications on stable Pair 4.
 See [RELEASING.md](RELEASING.md) for tests, publication order and the public
@@ -43,17 +41,17 @@ installation gate.
 ## Installation
 
 From your local Apache document root, install
-[Pair Boilerplate 5.0.0-alpha.2 from Packagist](https://packagist.org/packages/viames/pair_boilerplate#5.0.0-alpha.2).
+[Pair Boilerplate 5.0.0-alpha.3 from Packagist](https://packagist.org/packages/viames/pair_boilerplate#5.0.0-alpha.3).
 
 ```shell
-composer create-project viames/pair_boilerplate my_project_name 5.0.0-alpha.2
+composer create-project viames/pair_boilerplate my_project_name 5.0.0-alpha.3
 cd my_project_name
 composer show viames/pair
 ```
 
 The version in `create-project` selects the boilerplate release. The last
 command shows the installed framework version. For the stable Pair 4 starter,
-replace `5.0.0-alpha.2` with `"^4.0"`.
+replace `5.0.0-alpha.3` with `"^4.0"`.
 
 Open the new project's URL in your browser.
 
@@ -157,7 +155,7 @@ Run the read-only compatibility check before upgrading a Pair 4 application.
 composer run upgrade:check -- --json
 ```
 
-Review the findings alongside the [Pair 5 upgrade guide](https://github.com/viames/pair/blob/5.0.0-alpha.2/UPGRADE_V5.md).
+Review the findings alongside the [Pair 5 upgrade guide](https://github.com/viames/pair/blob/5.0.0-alpha.3/UPGRADE_V5.md).
 The starter migration renames `rules.admin_only` to `rules.super_only` and keeps
 the existing flags and group destinations. Test this change on a database copy
 before switching code. New installations include the final column and a welcome

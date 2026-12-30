@@ -13,7 +13,7 @@
 		"ext-mbstring": "*",
 		"ext-pdo": "*",
 		"ext-pdo_mysql": "*",
-		"viames/pair": "dev-v5-419cd414"
+		"viames/pair": "5.0.0-alpha.3"
 	},
 	"require-dev": {
 		"phpunit/phpunit": "^13.0"
